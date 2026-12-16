@@ -63,6 +63,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v$VERSION"
+          # the same files without the version in their names, so .../releases/latest/download/Local-Lyrics-mac-arm64.zip
+          # (the website's download buttons) is always the newest version
+          for k in mac-arm64.zip windows-setup.exe windows-x64.zip; do cp "out/Local-Lyrics-$VERSION-$k" "out/Local-Lyrics-$k"; done
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" out/* --repo "$GITHUB_REPOSITORY" --clobber
           else
