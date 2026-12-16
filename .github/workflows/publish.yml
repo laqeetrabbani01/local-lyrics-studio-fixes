@@ -1,0 +1,91 @@
+# Copies a tested build-N pre-release from the private repo to this repo's releases (where everyone downloads the
+# app), then tells installed apps about it with a signed updates/app.signed.json.
+#
+# Secrets: SOURCE_TOKEN (see build.yml) and LLS_SIGNING_KEY (the whole private key file, -----BEGIN PRIVATE KEY-----
+# ..., that the updates are signed with).
+name: Publish a build for everyone
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: "Pre-release tag to publish (e.g. build-49). Empty = newest."
+        required: false
+        default: ""
+      notes:
+        description: "What's new (shown in the app before updating). Optional."
+        required: false
+        default: ""
+permissions:
+  contents: write
+concurrency:
+  group: publish
+  cancel-in-progress: false
+env:
+  SOURCE: laqeetrabbani01/local-lyrics-studio
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the build's files
+        env:
+          GH_TOKEN: ${{ secrets.SOURCE_TOKEN }}
+          BUILD: ${{ inputs.build }}
+        run: |
+          [ -n "$GH_TOKEN" ] || { echo "::error::Add the SOURCE_TOKEN secret first (see build.yml)."; exit 1; }
+          if [ -z "$BUILD" ]; then
+            BUILD=$(gh api "repos/$SOURCE/releases?per_page=100" -q '.[].tag_name' | sed -nE 's/^build-([0-9]+)$/\1/p' | sort -n | tail -1)
+            BUILD="build-$BUILD"
+          fi
+          echo "BUILD=$BUILD" >> "$GITHUB_ENV"
+          mkdir out && gh release download "$BUILD" --repo "$SOURCE" --dir out
+          ls -la out
+          VERSION=$(ls out | sed -nE 's/^Local-Lyrics-([0-9.]+)-.*/\1/p' | head -1)
+          [ -n "$VERSION" ] || { echo "::error::No Local-Lyrics-<version>-… files in $BUILD"; exit 1; }
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          for f in "Local-Lyrics-$VERSION-mac-arm64.zip" "Local-Lyrics-$VERSION-windows-setup.exe" "Local-Lyrics-$VERSION-windows-x64.zip"; do
+            [ -f "out/$f" ] || { echo "::error::$BUILD has no $f. Wait for its Windows and Mac builds to finish (or fix them), then run this again."; exit 1; }
+          done
+          cat out/SHA256SUMS*.txt > SHA256SUMS.txt && rm out/SHA256SUMS*.txt && mv SHA256SUMS.txt out/
+          echo "COMMIT=$(gh api "repos/$SOURCE/releases/tags/$BUILD" -q .target_commitish)" >> "$GITHUB_ENV"
+      - name: The signing tool, from the same source as the build
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SOURCE }}
+          ref: ${{ env.COMMIT }}
+          token: ${{ secrets.SOURCE_TOKEN }}
+          persist-credentials: false
+          path: src
+          sparse-checkout: |
+            app/tools
+            app/server
+      - name: Publish on the download page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v$VERSION"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --latest --title "Local Lyrics $VERSION" \
+              --notes "Download the file for your computer below. First time? See the README for the one-time Mac / Windows step."
+          fi
+          echo "Published $BUILD as $TAG on https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
+      - name: Tell installed apps there's a new version (signed)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNING_KEY: ${{ secrets.LLS_SIGNING_KEY }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::warning::No LLS_SIGNING_KEY secret, so apps won't offer this version by themselves (people can still download it)."; exit 0
+          fi
+          umask 077 && printf '%s\n' "$SIGNING_KEY" > "$RUNNER_TEMP/key.pem"
+          node src/app/tools/sign-app-update.mjs out "$VERSION" "$RUNNER_TEMP/key.pem" app.signed.json "$NOTES"
+          rm -f "$RUNNER_TEMP/key.pem"
+          SHA=$(gh api "repos/$GITHUB_REPOSITORY/contents/updates/app.signed.json" -q .sha 2>/dev/null || true)
+          if [ -n "$SHA" ]; then
+            gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/updates/app.signed.json" -f message="App update $VERSION" -f content="$(base64 -w0 app.signed.json)" -f sha="$SHA"
+          else
+            gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/updates/app.signed.json" -f message="App update $VERSION" -f content="$(base64 -w0 app.signed.json)"
+          fi
+          echo "Installed apps will offer $VERSION (Settings > About)." >> "$GITHUB_STEP_SUMMARY"

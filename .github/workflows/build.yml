@@ -1,0 +1,157 @@
+# Builds the app (Mac + Windows) from the private source repo. Runs here because GitHub Actions are free on public
+# repos; the source stays private and the finished build goes to a build-N pre-release on the PRIVATE repo, exactly
+# like before (so "Publish a build for everyone" below works the same way).
+#
+# Secrets (Settings > Secrets and variables > Actions):
+#   SOURCE_TOKEN       fine-grained token, repository local-lyrics-studio only, "Contents: Read and write"
+#   MAC_SIGN_P12       the "Local Lyrics" signing certificate (base64), so Macs keep their permissions across updates
+#   MAC_SIGN_PASSWORD  its password
+name: Build the app
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch of the app's source to build"
+        required: true
+        default: main
+permissions:
+  contents: read
+concurrency:
+  group: build-${{ inputs.ref }}
+  cancel-in-progress: true
+env:
+  SOURCE: laqeetrabbani01/local-lyrics-studio
+jobs:
+  mac:
+    runs-on: ${{ vars.MAC_RUNNER || 'macos-15' }}
+    timeout-minutes: 30
+    outputs:
+      tag: ${{ steps.sum.outputs.tag }}
+    steps:
+      - name: Check the token is set up
+        env:
+          SOURCE_TOKEN: ${{ secrets.SOURCE_TOKEN }}
+        run: |
+          [ -n "$SOURCE_TOKEN" ] || { echo "::error::Add the SOURCE_TOKEN secret first (see the top of this file)."; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SOURCE }}
+          ref: ${{ inputs.ref }}
+          token: ${{ secrets.SOURCE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            app/package-lock.json
+            frontend/package-lock.json
+      - name: Build the window
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Build the Mac app (Apple chip)
+        working-directory: app
+        run: |
+          npm ci --force
+          npx electron-builder --mac dir --arm64 --publish never
+      - name: Sign and zip
+        working-directory: app/dist
+        env:
+          MAC_SIGN_P12: ${{ secrets.MAC_SIGN_P12 }}
+          MAC_SIGN_PASSWORD: ${{ secrets.MAC_SIGN_PASSWORD }}
+        run: |
+          app="mac-arm64/Local Lyrics.app"
+          if [ -n "$MAC_SIGN_P12" ]; then
+            MAC_SIGN_PASSWORD=$(printf %s "$MAC_SIGN_PASSWORD" | tr -d '[:space:]')
+            kc="$RUNNER_TEMP/sign.keychain-db"
+            security create-keychain -p ci "$kc"
+            security set-keychain-settings "$kc"
+            security unlock-keychain -p ci "$kc"
+            printf %s "$MAC_SIGN_P12" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/sign.p12"
+            security import "$RUNNER_TEMP/sign.p12" -k "$kc" -P "$MAC_SIGN_PASSWORD" -T /usr/bin/codesign
+            security set-key-partition-list -S apple-tool:,apple: -s -k ci "$kc" >/dev/null
+            security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+            openssl pkcs12 -in "$RUNNER_TEMP/sign.p12" -passin "pass:$MAC_SIGN_PASSWORD" -nokeys -legacy 2>/dev/null > "$RUNNER_TEMP/cert.pem" \
+              || openssl pkcs12 -in "$RUNNER_TEMP/sign.p12" -passin "pass:$MAC_SIGN_PASSWORD" -nokeys > "$RUNNER_TEMP/cert.pem"
+            sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain "$RUNNER_TEMP/cert.pem"
+            codesign --force --deep --keychain "$kc" --sign "Local Lyrics" "$app"
+            codesign -d -r- "$app"
+            rm -f "$RUNNER_TEMP/sign.p12"
+          else
+            echo "::warning::MAC_SIGN_P12 isn't set: signing ad-hoc, so macOS forgets permissions after each update"
+            codesign --force --deep --sign - "$app"
+          fi
+          codesign --verify --deep --strict --verbose=2 "$app"
+          zip="Local-Lyrics-$(node -p "require('../package.json').version")-mac-arm64.zip"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
+      - name: Checksum and next build number
+        id: sum
+        working-directory: app/dist
+        env:
+          GH_TOKEN: ${{ secrets.SOURCE_TOKEN }}
+        run: |
+          zip=$(ls Local-Lyrics-*-mac-arm64.zip)
+          shasum -a 256 "$zip" | tee SHA256SUMS.txt
+          last=$(gh api "repos/$SOURCE/releases?per_page=100" -q '.[].tag_name' | sed -nE 's/^build-([0-9]+)$/\1/p' | sort -n | tail -1)
+          echo "zip=$zip" >> "$GITHUB_OUTPUT"
+          echo "sha=$(cut -d' ' -f1 SHA256SUMS.txt)" >> "$GITHUB_OUTPUT"
+          echo "version=$(node -p "require('../package.json').version")" >> "$GITHUB_OUTPUT"
+          echo "tag=build-$(( ${last:-0} + 1 ))" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Publish as a pre-release (on the private repo)
+        env:
+          GH_TOKEN: ${{ secrets.SOURCE_TOKEN }}
+          TAG: ${{ steps.sum.outputs.tag }}
+          ZIP: ${{ steps.sum.outputs.zip }}
+          SHA: ${{ steps.sum.outputs.sha }}
+          VERSION: ${{ steps.sum.outputs.version }}
+          COMMIT: ${{ steps.sum.outputs.commit }}
+        run: |
+          gh release create "$TAG" "app/dist/$ZIP" app/dist/SHA256SUMS.txt \
+            --repo "$SOURCE" --target "$COMMIT" --prerelease \
+            --title "$VERSION ${TAG/-/ }" \
+            --notes "Test build of $COMMIT (${{ inputs.ref }}). SHA-256 of $ZIP: $SHA"
+          echo "Built $VERSION as $TAG (private pre-release)." >> "$GITHUB_STEP_SUMMARY"
+
+  windows:
+    needs: mac
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SOURCE }}
+          ref: ${{ inputs.ref }}
+          token: ${{ secrets.SOURCE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            app/package-lock.json
+            frontend/package-lock.json
+      - name: Build the window
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Build the Windows app (installer + zip)
+        working-directory: app
+        run: |
+          npm ci --force
+          npx electron-builder --win --x64 --publish never
+      - name: Add to the pre-release
+        env:
+          GH_TOKEN: ${{ secrets.SOURCE_TOKEN }}
+          TAG: ${{ needs.mac.outputs.tag }}
+        working-directory: app/dist
+        run: |
+          for f in Local-Lyrics-*-windows-*; do sha256sum "$f"; done | tee SHA256SUMS-windows.txt
+          gh release upload "$TAG" Local-Lyrics-*-windows-setup.exe Local-Lyrics-*-windows-x64.zip SHA256SUMS-windows.txt \
+            --repo "$SOURCE" --clobber
