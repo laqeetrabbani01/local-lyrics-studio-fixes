@@ -1,0 +1,50 @@
+# A hidden test build: copies a build-N pre-release from the private repo here as a pre-release "test-build-N", so a
+# test Mac can download it without a GitHub login. Nothing else sees it: installed apps only update from the signed
+# updates/app.signed.json (which this never touches), and the website's download buttons use the latest full release.
+#
+# Secret: SOURCE_TOKEN (see build.yml).
+name: Hidden test build
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: "Pre-release tag in the private repo (e.g. build-53). Empty = newest."
+        required: false
+        default: ""
+permissions:
+  contents: write
+concurrency:
+  group: test-release
+  cancel-in-progress: false
+env:
+  SOURCE: laqeetrabbani01/local-lyrics-studio
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the build's files
+        env:
+          GH_TOKEN: ${{ secrets.SOURCE_TOKEN }}
+          BUILD: ${{ inputs.build }}
+        run: |
+          [ -n "$GH_TOKEN" ] || { echo "::error::Add the SOURCE_TOKEN secret first (see build.yml)."; exit 1; }
+          if [ -z "$BUILD" ]; then
+            BUILD="build-$(gh api "repos/$SOURCE/releases?per_page=100" -q '.[].tag_name' | sed -nE 's/^build-([0-9]+)$/\1/p' | sort -n | tail -1)"
+          fi
+          echo "BUILD=$BUILD" >> "$GITHUB_ENV"
+          mkdir out && gh release download "$BUILD" --repo "$SOURCE" --dir out
+          VERSION=$(ls out | sed -nE 's/^Local-Lyrics-([0-9.]+)-.*/\1/p' | head -1)
+          [ -n "$VERSION" ] || { echo "::error::No Local-Lyrics-<version>-… files in $BUILD"; exit 1; }
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          cat out/SHA256SUMS*.txt > SHA256SUMS.txt 2>/dev/null; rm -f out/SHA256SUMS*.txt; [ -s SHA256SUMS.txt ] && mv SHA256SUMS.txt out/
+          ls -la out
+      - name: Put it here as a hidden pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="test-$BUILD"
+          gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Test build $VERSION ($BUILD)" \
+            --notes "Not a release. A test copy of Local Lyrics $VERSION for checking fixes before they go out. The app and the website ignore it."
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" -q '"latest full release is still " + .tag_name'
