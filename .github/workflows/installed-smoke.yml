@@ -1,0 +1,203 @@
+# Tests the INSTALLED app the way people get it: a build-N pre-release's Mac zip / Windows setup, installed on a clean
+# Mac and Windows like a person would (unzip into Applications / the setup run silently), started, used through its
+# local server (import a song, lyrics + timings, rename, delete + undo, each checked in the file on disk), quit,
+# started again with everything still there. And the update path: the latest public release first, a song and
+# settings made with it, then this build installed over it. Windows also uninstalls at the end (songs and settings
+# stay). The checks themselves are in scripts/installed-smoke (smoke.mjs runs anywhere, against any running copy).
+#
+# Secret: SOURCE_TOKEN (see build.yml), only to download the pre-release and one test song from the private repo.
+# Logs, screenshots and the results table here are public; nothing in them is secret.
+name: Test the installed app
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: "Pre-release tag in the private repo (e.g. build-91). Empty = newest."
+        required: false
+        default: ""
+      from:
+        description: "Public release here to update from (e.g. v2.10.0). Empty = the latest release."
+        required: false
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: installed-smoke-${{ inputs.build || 'newest' }}
+  cancel-in-progress: true
+env:
+  SOURCE: laqeetrabbani01/local-lyrics-studio
+  SMOKE_LOG_ALLOW: ${{ vars.SMOKE_LOG_ALLOW }} # (a regex of app.log error lines to let through, if one turns out harmless)
+jobs:
+  smoke:
+    name: ${{ matrix.os }} · ${{ matrix.scenario == 'fresh' && 'new install' || 'update from the public version' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [mac, windows]
+        scenario: [fresh, update]
+    runs-on: ${{ matrix.os == 'mac' && (vars.MAC_RUNNER || 'macos-15') || 'windows-latest' }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Where things go
+        run: |
+          out="$RUNNER_TEMP/smoke-out"; [ "$RUNNER_OS" = Windows ] && out="$(cygpath -m "$RUNNER_TEMP")/smoke-out"
+          mkdir -p "$out"
+          echo "SMOKE_OUT=$out" >> "$GITHUB_ENV"
+          echo "S=scripts/installed-smoke" >> "$GITHUB_ENV"
+          echo "PLATFORM_ASSET=$([ "${{ matrix.os }}" = mac ] && echo 'mac-arm64.zip' || echo 'windows-setup.exe')" >> "$GITHUB_ENV"
+
+      - name: Download the build (private pre-release)
+        env:
+          GH_TOKEN: ${{ secrets.SOURCE_TOKEN }}
+          BUILD: ${{ inputs.build }}
+        run: |
+          [ -n "$GH_TOKEN" ] || { echo "::error::Add the SOURCE_TOKEN secret first (see build.yml)."; exit 1; }
+          if [ -z "$BUILD" ]; then
+            BUILD="build-$(gh api "repos/$SOURCE/releases?per_page=100" -q '.[].tag_name' | sed -nE 's/^build-([0-9]+)$/\1/p' | sort -n | tail -1)"
+          fi
+          mkdir -p dl/new
+          gh release download "$BUILD" --repo "$SOURCE" --dir dl/new --pattern "Local-Lyrics-*-$PLATFORM_ASSET" --pattern "SHA256SUMS*.txt"
+          f=$(ls dl/new | grep -E "^Local-Lyrics-[0-9.]+-$PLATFORM_ASSET\$" | head -1)
+          [ -n "$f" ] || { echo "::error::$BUILD has no Local-Lyrics-<version>-$PLATFORM_ASSET (did its ${{ matrix.os }} build finish?)"; ls dl/new; exit 1; }
+          VERSION=$(echo "$f" | sed -nE 's/^Local-Lyrics-([0-9.]+)-.*/\1/p')
+          node "$S/sha.mjs" "dl/new/$f" dl/new/SHA256SUMS*.txt
+          COMMIT=$(gh api "repos/$SOURCE/releases/tags/$BUILD" -q .target_commitish)
+          # a few seconds of real speech to import (the app's own test song); smoke.mjs makes up a silent MP3 without it
+          mkdir -p fx
+          gh api "repos/$SOURCE/contents/app/test/fixtures/jfk.mp3?ref=$COMMIT" -H "Accept: application/vnd.github.raw" > fx/jfk.mp3 \
+            && [ "$(wc -c < fx/jfk.mp3)" -gt 10000 ] || { echo "::warning::Couldn't get the test song; importing made-up silence instead"; rm -f fx/jfk.mp3; }
+          { echo "BUILD=$BUILD"; echo "VERSION=$VERSION"; echo "NEW_FILE=dl/new/$f"; echo "MP3=fx/jfk.mp3"; } >> "$GITHUB_ENV"
+          echo "Testing $VERSION ($BUILD, $COMMIT): $f"
+
+      - name: Download the public version to update from
+        if: matrix.scenario == 'update'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROM: ${{ inputs.from }}
+        run: |
+          [ -n "$FROM" ] || FROM=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" -q .tag_name)
+          mkdir -p dl/old
+          gh release download "$FROM" --repo "$GITHUB_REPOSITORY" --dir dl/old --pattern "Local-Lyrics-[0-9]*-$PLATFORM_ASSET" --pattern "SHA256SUMS*.txt"
+          f=$(ls dl/old | grep -E "^Local-Lyrics-[0-9.]+-$PLATFORM_ASSET\$" | head -1)
+          [ -n "$f" ] || { echo "::error::$FROM has no Local-Lyrics-<version>-$PLATFORM_ASSET"; ls dl/old; exit 1; }
+          OLD_VERSION=$(echo "$f" | sed -nE 's/^Local-Lyrics-([0-9.]+)-.*/\1/p')
+          node "$S/sha.mjs" "dl/old/$f" dl/old/SHA256SUMS*.txt
+          [ "$OLD_VERSION" != "$VERSION" ] || echo "::warning::$FROM is the same version as the build ($VERSION): this only tests installing over the same version"
+          { echo "OLD_VERSION=$OLD_VERSION"; echo "OLD_FILE=dl/old/$f"; } >> "$GITHUB_ENV"
+          echo "Updating from $OLD_VERSION ($FROM) to $VERSION"
+
+      - name: A clean computer (no app data yet)
+        env:
+          SMOKE_PHASE: before
+        run: node "$S/smoke.mjs" fresh-home
+
+      # ---------------------------------------------------------------- update path: the public version first
+      - name: "Update path: install and use the public version"
+        if: matrix.scenario == 'update'
+        env:
+          SMOKE_PHASE: old version
+        run: |
+          bash "$S/app.sh" install "$OLD_FILE" "$OLD_VERSION"
+          bash "$S/app.sh" start
+          node "$S/smoke.mjs" health --version "$OLD_VERSION" --ffmpeg any
+          node "$S/smoke.mjs" seed --mp3 "$MP3"
+          sleep 5
+          bash "$S/app.sh" alive "$OLD_VERSION"
+          bash "$S/app.sh" quit "$OLD_VERSION"
+          cp "$HOME/.local-lyrics-studio/logs/app.log" "$SMOKE_OUT/app-old-version.log" 2>/dev/null || true
+
+      # ---------------------------------------------------------------- this build
+      - name: Install this build
+        env:
+          SMOKE_PHASE: install
+        run: 'bash "$S/app.sh" install "$NEW_FILE" "$VERSION"'
+
+      - name: Start it
+        env:
+          SMOKE_PHASE: ${{ matrix.scenario == 'fresh' && 'first start' || 'after update' }}
+        run: |
+          bash "$S/app.sh" start
+          node "$S/smoke.mjs" health --version "$VERSION" --desktop true --ffmpeg auto
+
+      - name: Use it (import, lyrics, rename, delete + undo)
+        if: matrix.scenario == 'fresh'
+        env:
+          SMOKE_PHASE: first start
+        run: node "$S/smoke.mjs" api --mp3 "$MP3"
+
+      - name: The song, lyrics and settings from the public version
+        if: matrix.scenario == 'update'
+        env:
+          SMOKE_PHASE: after update
+        run: node "$S/smoke.mjs" verify --label "after update"
+
+      - name: Still running, log clean
+        continue-on-error: true
+        env:
+          SMOKE_PHASE: ${{ matrix.scenario == 'fresh' && 'first start' || 'after update' }}
+        run: |
+          sleep 10 # (past the start-up jobs: Spotify check at 4 s)
+          rc=0
+          bash "$S/app.sh" alive "first run" || rc=1
+          [ "$RUNNER_OS" = macOS ] && { bash "$S/app.sh" agents || rc=1; }
+          node "$S/smoke.mjs" log --label "${SMOKE_PHASE// /-}" --version "$VERSION" --from-version "$VERSION" || rc=1
+          exit $rc
+
+      - name: Quit it
+        env:
+          SMOKE_PHASE: quit
+        run: |
+          bash "$S/app.sh" quit "first run"
+          # (a Mac app quits normally and says so in its log; Windows' tray app is ended like an installer does)
+          [ "$RUNNER_OS" = macOS ] && node "$S/smoke.mjs" log --label quit --from-version "$VERSION" --expect-quit true || true
+
+      - name: Start it again, everything still there
+        env:
+          SMOKE_PHASE: restart
+        run: |
+          bash "$S/app.sh" start
+          node "$S/smoke.mjs" health --version "$VERSION" --ffmpeg auto
+          node "$S/smoke.mjs" verify --label "after restart"
+          sleep 5
+          rc=0
+          bash "$S/app.sh" alive "restart" || rc=1
+          node "$S/smoke.mjs" log --label restart --from-version "$VERSION" || rc=1
+          bash "$S/app.sh" quit "restart" || rc=1
+          exit $rc
+
+      - name: Uninstall (Windows); songs and settings stay
+        if: matrix.os == 'windows'
+        env:
+          SMOKE_PHASE: uninstall
+        run: 'bash "$S/app.sh" uninstall "$SMOKE_OUT/state.json"'
+
+      # ---------------------------------------------------------------- results
+      - name: Screenshot
+        if: failure()
+        run: 'bash "$S/app.sh" screenshot "at-failure" || true'
+      - name: Collect logs
+        if: always()
+        run: |
+          d="$HOME/.local-lyrics-studio"
+          cp "$d/logs/"*.log "$SMOKE_OUT/" 2>/dev/null || true
+          cp "$d/settings.json" "$SMOKE_OUT/settings.json" 2>/dev/null || true
+          ls -la "$d" "$HOME/Music/Local Lyrics" > "$SMOKE_OUT/files.txt" 2>&1 || true
+      - name: Summary
+        if: always()
+        run: node "$S/smoke.mjs" summary --title "${{ matrix.os }} · ${{ matrix.scenario }} · ${VERSION:-?} (${BUILD:-?})${OLD_VERSION:+ from $OLD_VERSION}"
+      - name: Logs and screenshots
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: installed-smoke-${{ matrix.os }}-${{ matrix.scenario }}
+          path: ${{ env.SMOKE_OUT }}
+          if-no-files-found: ignore
