@@ -4,6 +4,7 @@
 # started again with everything still there. And the update path: the latest public release first, a song and
 # settings made with it, then this build installed over it. Windows also uninstalls at the end (songs and settings
 # stay). The checks themselves are in scripts/installed-smoke (smoke.mjs runs anywhere, against any running copy).
+# Spotify patching with the real Spotify installed: installed-spotify.yml (same scripts, plus spotify*.{mjs,sh,ps1}).
 #
 # Secret: SOURCE_TOKEN (see build.yml), only to download the pre-release and one test song from the private repo.
 # Logs, screenshots and the results table here are public; nothing in them is secret.

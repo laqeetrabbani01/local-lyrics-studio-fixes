@@ -1,0 +1,201 @@
+# Tests the INSTALLED app's Spotify patching end to end on a clean Mac and Windows with the REAL, latest Spotify
+# (until now only tried on dumped Spotify files and on one Mac): Spotify installed from Spotify's own download (as the
+# private repo's spotify-dump workflow does), then a build-N pre-release installed and started (scripts/installed-smoke,
+# as installed-smoke.yml), then the Settings › Spotify page's calls, each checked in Spotify's files on disk:
+#
+#   before       the app finds Spotify and its version; the lyrics patches fit it; Spotify's files kept to compare
+#   original     Spotify (unpatched) starts and runs 20 s: what "normal" looks like in its log, for comparison
+#   turn on      "Turn on lyrics": xpui.spa → patched xpui/ folder: the add-on, its tags in index.html, the patch
+#                markers, the marker file, the backup of Spotify's original files, the snapshot untouched, status patched
+#   patched      Spotify starts with the patches and runs 20 s without crashing; nothing in its log about the patch or
+#                the add-on; still patched afterwards (it can't sign in here, so its main window may not load)
+#   update 1     a pretend Spotify update (its own files back): the app puts lyrics back BY ITSELF (the 1-minute watcher)
+#   update 2     the same, but the files come back as an unpacked xpui/ folder: the watcher only looks for xpui.spa
+#                (recorded as a FINDING if it doesn't notice); "Put lyrics back" then
+#   update 3     the update again: the half-hourly heal puts lyrics back
+#   undo         "Undo": Spotify's files byte for byte as installed; status stock
+#
+# A Mac runner's App Management (Privacy & Security) may block the app from changing Spotify: that's tried once more
+# after allowing it in the TCC database, and if it's still blocked the result says so (FINDING) and the rest is skipped.
+#
+# Secret: SOURCE_TOKEN (see build.yml), only to download the pre-release from the private repo. Logs, results and
+# Spotify's files' names here are public; nothing in them is secret (the app's bridge token is never printed).
+name: Test the installed app with the real Spotify
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: "Pre-release tag in the private repo (e.g. build-91). Empty = newest."
+        required: false
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: installed-spotify-${{ inputs.build || 'newest' }}
+  cancel-in-progress: true
+env:
+  SOURCE: laqeetrabbani01/local-lyrics-studio
+  SMOKE_LOG_ALLOW: ${{ vars.SMOKE_LOG_ALLOW }}
+jobs:
+  spotify:
+    name: ${{ matrix.os }} · real Spotify
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [mac, windows]
+    runs-on: ${{ matrix.os == 'mac' && (vars.MAC_RUNNER || 'macos-15') || 'windows-latest' }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Where things go
+        run: |
+          out="$RUNNER_TEMP/smoke-out"; [ "$RUNNER_OS" = Windows ] && out="$(cygpath -m "$RUNNER_TEMP")/smoke-out"
+          mkdir -p "$out"
+          echo "SMOKE_OUT=$out" >> "$GITHUB_ENV"
+          echo "S=scripts/installed-smoke" >> "$GITHUB_ENV"
+          echo "PLATFORM_ASSET=$([ "${{ matrix.os }}" = mac ] && echo 'mac-arm64.zip' || echo 'windows-setup.exe')" >> "$GITHUB_ENV"
+
+      - name: Download the build (private pre-release)
+        env:
+          GH_TOKEN: ${{ secrets.SOURCE_TOKEN }}
+          BUILD: ${{ inputs.build }}
+        run: |
+          [ -n "$GH_TOKEN" ] || { echo "::error::Add the SOURCE_TOKEN secret first (see build.yml)."; exit 1; }
+          if [ -z "$BUILD" ]; then
+            BUILD="build-$(gh api "repos/$SOURCE/releases?per_page=100" -q '.[].tag_name' | sed -nE 's/^build-([0-9]+)$/\1/p' | sort -n | tail -1)"
+          fi
+          mkdir -p dl/new
+          gh release download "$BUILD" --repo "$SOURCE" --dir dl/new --pattern "Local-Lyrics-*-$PLATFORM_ASSET" --pattern "SHA256SUMS*.txt"
+          f=$(ls dl/new | grep -E "^Local-Lyrics-[0-9.]+-$PLATFORM_ASSET\$" | head -1)
+          [ -n "$f" ] || { echo "::error::$BUILD has no Local-Lyrics-<version>-$PLATFORM_ASSET (did its ${{ matrix.os }} build finish?)"; ls dl/new; exit 1; }
+          VERSION=$(echo "$f" | sed -nE 's/^Local-Lyrics-([0-9.]+)-.*/\1/p')
+          node "$S/sha.mjs" "dl/new/$f" dl/new/SHA256SUMS*.txt
+          { echo "BUILD=$BUILD"; echo "VERSION=$VERSION"; echo "NEW_FILE=dl/new/$f"; } >> "$GITHUB_ENV"
+          echo "Testing $VERSION ($BUILD): $f"
+
+      - name: Install the latest real Spotify
+        env:
+          SMOKE_PHASE: spotify
+        run: |
+          bash "$S/spotify-app.sh" install
+          bash "$S/spotify-app.sh" quit
+          echo "SPOTIFY_VERSION=$(cat "$SMOKE_OUT/spotify-version")" >> "$GITHUB_ENV"
+
+      - name: Install and start this build
+        env:
+          SMOKE_PHASE: install
+        run: |
+          bash "$S/app.sh" install "$NEW_FILE" "$VERSION"
+          bash "$S/app.sh" start
+          node "$S/smoke.mjs" health --version "$VERSION" --desktop true --ffmpeg any
+
+      - name: "Spotify page: before anything"
+        env:
+          SMOKE_PHASE: before
+        run: node "$S/spotify.mjs" pristine --expect-version "$SPOTIFY_VERSION"
+
+      - name: Spotify as installed runs (for comparison)
+        continue-on-error: true
+        env:
+          SMOKE_PHASE: original
+        run: bash "$S/spotify-app.sh" launch 20 "original Spotify"
+
+      - name: "Turn on lyrics"
+        env:
+          SMOKE_PHASE: turn on
+        run: |
+          rc=0
+          node "$S/spotify.mjs" turn-on --label "turned on" || rc=1
+          if [ -f "$SMOKE_OUT/spotify-blocked" ] && [ "$RUNNER_OS" = macOS ]; then
+            # what a person does when the app says so: allow it under App Management, then press the button again
+            # (the app is restarted so macOS asks again)
+            rc=0
+            bash "$S/spotify-app.sh" tcc-allow || true
+            bash "$S/app.sh" quit "for App Management" || true
+            bash "$S/app.sh" start
+            node "$S/smoke.mjs" health --version "$VERSION" --ffmpeg any >/dev/null || rc=1
+            node "$S/spotify.mjs" turn-on --label "turned on (App Management allowed)" || rc=1
+          fi
+          exit $rc
+
+      - name: Spotify runs with the patches
+        env:
+          SMOKE_PHASE: patched
+        run: |
+          rc=0
+          [ -f "$SMOKE_OUT/spotify-blocked" ] || bash "$S/spotify-app.sh" launch 20 "patched Spotify" patched || rc=1
+          node "$S/spotify.mjs" verify-patched --label "after Spotify ran" || rc=1
+          exit $rc
+
+      - name: "Spotify updates: the app puts lyrics back by itself (1-minute watcher)"
+        env:
+          SMOKE_PHASE: update 1
+        run: |
+          bash "$S/spotify-app.sh" quit
+          node "$S/spotify.mjs" update --as pristine
+          node "$S/spotify.mjs" wait-healed --timeout 150 --label "healed by the watcher"
+
+      - name: "Spotify updates with an unpacked folder: watcher, then Put lyrics back"
+        env:
+          SMOKE_PHASE: update 2
+        run: |
+          node "$S/spotify.mjs" update --as unpacked
+          node "$S/spotify.mjs" wait-healed --timeout 75 --expect no --label "healed by the watcher (unpacked)"
+          node "$S/spotify.mjs" put-back --label "put back (unpacked)"
+
+      - name: "Spotify updates again: the half-hourly heal"
+        env:
+          SMOKE_PHASE: update 3
+        run: |
+          node "$S/spotify.mjs" update --as pristine
+          node "$S/spotify.mjs" heal --label "healed (half-hourly)"
+
+      - name: Undo
+        env:
+          SMOKE_PHASE: undo
+        run: node "$S/spotify.mjs" undo
+
+      - name: App still running, log clean
+        if: always()
+        env:
+          SMOKE_PHASE: end
+        run: |
+          rc=0
+          bash "$S/app.sh" alive "end" || rc=1
+          node "$S/smoke.mjs" log --label spotify --from-version "$VERSION" || rc=1
+          bash "$S/app.sh" quit "end" || rc=1
+          bash "$S/spotify-app.sh" quit || true
+          exit $rc
+
+      # ---------------------------------------------------------------- results
+      - name: Screenshot
+        if: failure()
+        run: 'bash "$S/app.sh" screenshot "at-failure" || true'
+      - name: Collect logs
+        if: always()
+        run: |
+          d="$HOME/.local-lyrics-studio"
+          cp "$d/logs/"*.log "$SMOKE_OUT/" 2>/dev/null || true
+          cp "$d/settings.json" "$SMOKE_OUT/settings.json" 2>/dev/null || true
+          ls -laR "$d/spotify-backups" > "$SMOKE_OUT/backups.txt" 2>&1 || true
+          rm -rf "$SMOKE_OUT/spotify-pristine" # (Spotify's own files: 10+ MB, and not ours to pass around)
+      - name: Summary
+        if: always()
+        run: |
+          blocked=""; [ -f "$SMOKE_OUT/spotify-blocked" ] && blocked=" — Spotify checks BLOCKED by App Management"
+          node "$S/smoke.mjs" summary --title "${{ matrix.os }} · Spotify ${SPOTIFY_VERSION:-?} · Local Lyrics ${VERSION:-?} (${BUILD:-?})$blocked"
+      - name: Logs
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: installed-spotify-${{ matrix.os }}
+          path: ${{ env.SMOKE_OUT }}
+          if-no-files-found: ignore
