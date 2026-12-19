@@ -55,8 +55,7 @@ switch ($Cmd) {
     $fv = (Get-Item $exe).VersionInfo.ProductVersion
     Note "app installed" ($fv -like "$want*") "$exe, file version $fv"
     Note "Start menu shortcut" (Test-Path $Shortcut) $Shortcut
-    $proto = Get-ItemProperty "HKCU:\Software\Classes\locallyrics\shell\open\command" -ErrorAction SilentlyContinue
-    Note "locallyrics:// links open the app" ([bool]($proto -and $proto.'(default)' -like "*$exe*")) "$($proto.'(default)')"
+    # (locallyrics:// links: the app registers them itself when it first starts, as the installer opens it: checked in "alive")
     if ($i.DisplayVersion -ne $want -or $p.ExitCode -ne 0) { exit 1 }
   }
   "start" {
@@ -70,6 +69,9 @@ switch ($Cmd) {
     if (-not $m) { exit 1 }
   }
   "alive" {
+    $exe = ExePath
+    $proto = Get-ItemProperty "HKCU:\Software\Classes\locallyrics\shell\open\command" -ErrorAction SilentlyContinue
+    Note "locallyrics:// links open the app" ([bool]($proto -and $proto.'(default)' -like "*$exe*")) "$($proto.'(default)')"
     $m = MainProc
     Note "still running ($A1)" ([bool]$m) "pid $($m.Id)"
     $iso = Get-Content (Join-Path $Out "started-at-iso") -ErrorAction SilentlyContinue
