@@ -8,6 +8,16 @@
 #   MAC_SIGN_PASSWORD  its password
 name: Build the app
 on:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: false
+        default: "main"
+    outputs:
+      tag:
+        description: "The build-N tag made"
+        value: ${{ jobs.mac.outputs.tag }}
   workflow_dispatch:
     inputs:
       ref:

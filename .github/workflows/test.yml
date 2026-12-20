@@ -3,6 +3,12 @@
 # repos. Needs the SOURCE_TOKEN secret (see build.yml). Logs and screenshots here are public; the code isn't.
 name: Test the app
 on:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: false
+        default: "main"
   workflow_dispatch:
     inputs:
       ref:

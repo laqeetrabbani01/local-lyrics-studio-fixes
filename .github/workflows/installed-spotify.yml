@@ -22,6 +22,12 @@
 # Spotify's files' names here are public; nothing in them is secret (the app's bridge token is never printed).
 name: Test the installed app with the real Spotify
 on:
+  workflow_call:
+    inputs:
+      build:
+        type: string
+        required: false
+        default: ""
   workflow_dispatch:
     inputs:
       build:

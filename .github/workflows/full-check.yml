@@ -1,0 +1,57 @@
+# One run for a whole fix batch: tests (Win/Mac/Linux) -> build -> hidden test build -> installed app with real Spotify
+# (Mac + Windows). Stops at the first red step. Never publishes. Dispatch:
+#   gh api -X POST repos/laqeetrabbani01/local-lyrics-studio-fixes/actions/workflows/full-check.yml/dispatches -f ref=main -f 'inputs[ref]=audit-2.10'
+name: Full check
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch of the app's source"
+        required: true
+        default: audit-2.10
+      skip_tests:
+        description: "Skip the test step (tests already green on this commit)"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: full-check-${{ inputs.ref }}
+  cancel-in-progress: false
+jobs:
+  test:
+    if: ${{ !inputs.skip_tests }}
+    uses: ./.github/workflows/test.yml
+    with:
+      ref: ${{ inputs.ref }}
+    secrets: inherit
+  build:
+    needs: test
+    if: ${{ !cancelled() && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ inputs.ref }}
+    secrets: inherit
+  hidden:
+    needs: build
+    uses: ./.github/workflows/test-release.yml
+    with:
+      build: ${{ needs.build.outputs.tag }}
+    secrets: inherit
+  spotify:
+    needs: build
+    uses: ./.github/workflows/installed-spotify.yml
+    with:
+      build: ${{ needs.build.outputs.tag }}
+    secrets: inherit
+  report:
+    needs: [test, build, hidden, spotify]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          {
+            echo "### ${{ inputs.ref }} → ${{ needs.build.outputs.tag || 'no build' }}"
+            echo "test ${{ needs.test.result }} · build ${{ needs.build.result }} · hidden ${{ needs.hidden.result }} · real Spotify ${{ needs.spotify.result }}"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "${{ needs.spotify.result }}" = success ] && [ "${{ needs.hidden.result }}" = success ]

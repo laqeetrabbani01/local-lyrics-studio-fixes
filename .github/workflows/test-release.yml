@@ -5,6 +5,12 @@
 # Secret: SOURCE_TOKEN (see build.yml).
 name: Hidden test build
 on:
+  workflow_call:
+    inputs:
+      build:
+        type: string
+        required: false
+        default: ""
   workflow_dispatch:
     inputs:
       build:
