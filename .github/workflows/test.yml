@@ -78,6 +78,7 @@ jobs:
           node test/addon-encore.test.cjs
           node test/addon-lyricsview.test.cjs
           node test/addon-intl.test.cjs
+          node test/addon-ui.test.cjs
       - name: The real desktop app, driven like a person
         if: success() || failure()
         working-directory: app
