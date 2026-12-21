@@ -89,6 +89,19 @@ jobs:
         if: matrix.part == 'probe' && inputs.installer == 'true'
         working-directory: app
         run: npx electron-builder --win --x64 --publish never
+      # (this branch only) the real Spotify, installed as a person has it, for test/win-spotify*.mjs
+      - uses: actions/checkout@v4
+        if: contains(inputs.probe, 'win-spotify')
+        with:
+          path: wf
+          persist-credentials: false
+      - name: Install the latest real Spotify
+        if: contains(inputs.probe, 'win-spotify')
+        env:
+          SMOKE_OUT: ${{ runner.temp }}/smoke-out
+        run: |
+          bash wf/scripts/installed-smoke/spotify-app.sh install
+          bash wf/scripts/installed-smoke/spotify-app.sh quit
       - name: Run
         working-directory: app
         env:
