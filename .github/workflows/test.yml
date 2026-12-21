@@ -1,36 +1,57 @@
-# Runs every test of the app (server, updater, Spotify add-on in a browser, the real desktop app driven like a
-# person) on Windows, Mac and Linux, from the private source repo. Runs here because Actions are free on public
-# repos. Needs the SOURCE_TOKEN secret (see build.yml). Logs and screenshots here are public; the code isn't.
+# Branch split-windows only (not main): Windows-only runs of the app's tests, split into parts that run side by side.
+# Dispatch with ref=split-windows. Needs the SOURCE_TOKEN secret (see build.yml). Logs here are public: no lyrics.
 name: Test the app
 on:
-  workflow_call:
-    inputs:
-      ref:
-        type: string
-        required: false
-        default: "main"
   workflow_dispatch:
     inputs:
       ref:
         description: "Branch of the app's source to test"
         required: true
-        default: main
+        default: split-windows
+      what:
+        description: "all | server | addon | e2e | probe (comma separated)"
+        default: all
+      only:
+        description: "e2e: only steps matching this (LLS_E2E_ONLY)"
+        default: ""
+      probe:
+        description: "probe: a script in app/ to run (e.g. test/win-probe.mjs)"
+        default: ""
+      installer:
+        description: "probe: build the Windows app first (true / false)"
+        default: "false"
 permissions:
   contents: read
 concurrency:
-  group: test-${{ inputs.ref }}
+  group: win-${{ inputs.ref }}-${{ inputs.what }}-${{ inputs.probe }}-${{ inputs.only }}
   cancel-in-progress: true
 jobs:
-  test:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      parts: ${{ steps.p.outputs.parts }}
+    steps:
+      - id: p
+        env:
+          WHAT: ${{ inputs.what }}
+        run: |
+          [ "$WHAT" = all ] && WHAT=server,updater,addon,e2e
+          echo "parts=$(printf %s "$WHAT" | jq -Rc 'split(",")')" >> "$GITHUB_OUTPUT"
+  win:
+    needs: plan
+    name: Windows · ${{ matrix.part }}
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-15, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+    runs-on: windows-latest
+    timeout-minutes: 45
     defaults:
       run:
         shell: bash
+    env:
+      PART: ${{ matrix.part }}
+      SHOTS: ${{ github.workspace }}/shots
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,13 +69,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Tools the tests use (mutagen to check tags, ffmpeg for fixtures)
+      - name: Test tools
         run: |
-          pip install mutagen pillow
-          if [ "$RUNNER_OS" = "Windows" ]; then choco install ffmpeg -y --no-progress >/dev/null; fi
-          if [ "$RUNNER_OS" = "macOS" ]; then brew install ffmpeg >/dev/null; fi
-          if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get update -q && sudo apt-get install -y -q ffmpeg xvfb >/dev/null; fi
-          ffmpeg -version | head -1
+          pip install -q mutagen pillow
+          choco install ffmpeg -y --no-progress >/dev/null
       - name: Build the window
         working-directory: frontend
         run: |
@@ -66,36 +84,21 @@ jobs:
           npm ci --force
           npm install --no-save --force playwright@1.49.1
           node node_modules/electron/install.js
-          npx playwright install chromium
-      - name: Server tests
+          if [ "$PART" = addon ]; then npx playwright install chromium; fi
+      - name: Build the Windows app (kept on this machine only)
+        if: matrix.part == 'probe' && inputs.installer == 'true'
         working-directory: app
-        run: npm test
-      - name: Updater tests
-        if: success() || failure()
-        working-directory: app
-        run: node --test test/updater.test.mjs
-      - name: Spotify add-on in a real browser
-        if: success() || failure()
-        working-directory: app
-        run: |
-          node test/addon-menu.test.cjs
-          node test/addon-fixes.test.cjs
-          node test/addon-drive.test.cjs
-          node test/addon-encore.test.cjs
-          node test/addon-lyricsview.test.cjs
-          node test/addon-intl.test.cjs
-          node test/addon-ui.test.cjs
-      - name: The real desktop app, driven like a person
-        if: success() || failure()
+        run: npx electron-builder --win --x64 --publish never
+      - name: Run
         working-directory: app
         env:
-          SHOTS: ${{ runner.temp }}/shots
+          LLS_E2E_ONLY: ${{ inputs.only }}
+          PROBE: ${{ inputs.probe }}
         run: |
-          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a node test/e2e-electron.cjs; else node test/e2e-electron.cjs; fi
-      - name: Screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: shots-${{ matrix.os }}
-          path: ${{ runner.temp }}/shots
-          if-no-files-found: ignore
+          case "$PART" in
+            server) npm test ;;
+            updater) node --test test/updater.test.mjs ;;
+            addon) rc=0; for t in menu fixes drive encore lyricsview intl ui; do echo "== $t"; node "test/addon-$t.test.cjs" || rc=1; done; exit $rc ;;
+            e2e) node test/e2e-electron.cjs ;;
+            probe) case "$PROBE" in *.ps1) powershell -NoProfile -ExecutionPolicy Bypass -File "$PROBE" ;; *) node "$PROBE" ;; esac ;;
+          esac
