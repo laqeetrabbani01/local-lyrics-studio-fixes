@@ -84,7 +84,7 @@ jobs:
           npm ci --force
           npm install --no-save --force playwright@1.49.1
           node node_modules/electron/install.js
-          if [ "$PART" = addon ]; then npx playwright install chromium; fi
+          if [ "$PART" = addon ] || [ "$PART" = server ]; then npx playwright install chromium; fi
       - name: Build the Windows app (kept on this machine only)
         if: matrix.part == 'probe' && inputs.installer == 'true'
         working-directory: app
