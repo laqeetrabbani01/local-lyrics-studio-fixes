@@ -1,0 +1,25 @@
+name: Permission probe
+on:
+  push:
+    branches: [perm-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: SMOKE_OUT=/tmp/smoke bash scripts/installed-smoke/spotify-mac.sh install
+      - run: bash scripts/perm-probe/run.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe-${{ matrix.os }}
+          path: /tmp/probe
