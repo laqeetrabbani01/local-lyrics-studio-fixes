@@ -1,0 +1,43 @@
+# Do the lyrics patches fit Spotify versions people may still have? Each version's Mac copy is unpacked (never started) and
+# tools/try-spotify.mjs turns lyrics on and off in it. Only names of patches and yes/no come out; nothing of Spotify's is kept.
+name: Spotify versions
+on:
+  push:
+    branches: [split-spotify]
+permissions:
+  contents: read
+jobs:
+  try:
+    name: part ${{ matrix.part }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: laqeetrabbani01/local-lyrics-studio
+          ref: split-spotify
+          token: ${{ secrets.SOURCE_TOKEN }}
+          persist-credentials: false
+          path: src
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: cd src/app && npm ci --force --ignore-scripts --no-audit --no-fund >/dev/null 2>&1
+      - name: Try them
+        run: |
+          awk 'NR % 8 == ${{ matrix.part }}' spotify-versions.txt | while read -r v url; do
+            d="$RUNNER_TEMP/$v"; mkdir -p "$d"
+            if ! curl -fsSL --retry 3 --max-time 300 -o "$d.tbz" -w "from %{url_effective}\n" "$url" | sed 's/?.*//'; then echo "RESULT {\"label\":\"$v\",\"error\":\"download\"}"; continue; fi
+            tar -xjf "$d.tbz" -C "$d" --wildcards '*Resources/Apps/*' '*v8_context_snapshot*' 2>/dev/null || true
+            rm "$d.tbz"
+            app=$(find "$d" -type d -name Contents -path '*' | head -1)
+            echo "RESULT $(node src/app/tools/try-spotify.mjs "$(dirname "${app:-$d/x}")" "$v" | tail -1)"
+            rm -rf "$d"
+          done
