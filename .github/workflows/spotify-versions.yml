@@ -37,6 +37,10 @@ jobs:
             if ! curl -fsSL --retry 3 --max-time 300 -o "$d.tbz" -w "from %{url_effective}\n" "$url" | sed 's/?.*//'; then echo "RESULT {\"label\":\"$v\",\"error\":\"download\"}"; continue; fi
             tar -xjf "$d.tbz" -C "$d" --wildcards '*Resources/Apps/*' '*v8_context_snapshot*' 2>/dev/null || true
             rm "$d.tbz"
+            # (the framework's Resources is a link in the app: the snapshots where the tool looks for them)
+            fw=$(find "$d" -type d -name 'Chromium Embedded Framework.framework' | head -1)
+            if [ -n "$fw" ] && [ ! -e "$fw/Resources" ]; then mkdir -p "$fw/Resources"; find "$fw/Versions" -name 'v8_context_snapshot*' -exec cp {} "$fw/Resources/" \;; fi
+            echo "$v snapshots: $(find "$d" -name 'v8_context_snapshot*' | wc -l)"
             app=$(find "$d" -type d -name Contents -path '*' | head -1)
             echo "RESULT $(node src/app/tools/try-spotify.mjs "$(dirname "${app:-$d/x}")" "$v" | tail -1)"
             rm -rf "$d"
