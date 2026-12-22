@@ -1,36 +1,23 @@
-# Runs every test of the app (server, updater, Spotify add-on in a browser, the real desktop app driven like a
-# person) on Windows, Mac and Linux, from the private source repo. Runs here because Actions are free on public
-# repos. Needs the SOURCE_TOKEN secret (see build.yml). Logs and screenshots here are public; the code isn't.
+# Branch w2-mac only (not main): the Mac parts of updating the app, on a real Mac. Dispatch with ref=w2-mac.
+# Needs the SOURCE_TOKEN secret (see build.yml). Logs here are public: no lyrics.
 name: Test the app
 on:
-  workflow_call:
-    inputs:
-      ref:
-        type: string
-        required: false
-        default: "main"
   workflow_dispatch:
     inputs:
       ref:
         description: "Branch of the app's source to test"
         required: true
-        default: main
+        default: split-windows
+      only:
+        description: "window steps to run (LLS_E2E_ONLY); empty: none"
+        default: ""
 permissions:
   contents: read
-concurrency:
-  group: test-${{ inputs.ref }}
-  cancel-in-progress: true
 jobs:
-  test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-15, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
-    defaults:
-      run:
-        shell: bash
+  mac:
+    name: Mac · updates
+    runs-on: macos-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,57 +32,19 @@ jobs:
           cache-dependency-path: |
             app/package-lock.json
             frontend/package-lock.json
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Tools the tests use (mutagen to check tags, ffmpeg for fixtures)
-        run: |
-          pip install mutagen pillow
-          if [ "$RUNNER_OS" = "Windows" ]; then choco install ffmpeg -y --no-progress >/dev/null; fi
-          if [ "$RUNNER_OS" = "macOS" ]; then brew install ffmpeg >/dev/null; fi
-          if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get update -q && sudo apt-get install -y -q ffmpeg xvfb >/dev/null; fi
-          ffmpeg -version | head -1
-      - name: Build the window
-        working-directory: frontend
-        run: |
-          npm ci
-          npm run build
       - name: Install the app
         working-directory: app
         run: |
           npm ci --force
           npm install --no-save --force playwright@1.49.1
           node node_modules/electron/install.js
-          npx playwright install chromium
-      - name: Server tests
-        working-directory: app
-        run: npm test
       - name: Updater tests
-        if: success() || failure()
         working-directory: app
-        run: node --test test/updater.test.mjs
-      - name: Spotify add-on in a real browser
-        if: success() || failure()
-        working-directory: app
-        run: |
-          node test/addon-menu.test.cjs
-          node test/addon-fixes.test.cjs
-          node test/addon-drive.test.cjs
-          node test/addon-encore.test.cjs
-          node test/addon-lyricsview.test.cjs
-          node test/addon-intl.test.cjs
-          node test/addon-ui.test.cjs
-      - name: The real desktop app, driven like a person
-        if: success() || failure()
-        working-directory: app
+        run: node --test --test-reporter=spec test/updater.test.mjs
+      - name: Window steps
+        if: always() && inputs.only != ''
         env:
-          SHOTS: ${{ runner.temp }}/shots
+          ONLY: ${{ inputs.only }}
         run: |
-          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a node test/e2e-electron.cjs; else node test/e2e-electron.cjs; fi
-      - name: Screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: shots-${{ matrix.os }}
-          path: ${{ runner.temp }}/shots
-          if-no-files-found: ignore
+          (cd frontend && npm ci && npm run build)
+          cd app && LLS_E2E_ONLY="$ONLY" node test/e2e-electron.cjs
