@@ -46,5 +46,6 @@ jobs:
         env:
           ONLY: ${{ inputs.only }}
         run: |
+          python3 -m pip install -q --break-system-packages mutagen pillow && (which ffmpeg || brew install -q ffmpeg)
           (cd frontend && npm ci && npm run build)
           cd app && LLS_E2E_ONLY="$ONLY" node test/e2e-electron.cjs
