@@ -4,287 +4,144 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Local Lyrics</title>
-<meta name="claude:search" content="Website for Local Lyrics, a free Mac and Windows app that puts songs, podcasts and videos into Spotify with synced lyrics, romaji and downloads. Black and green, with a clickable lyrics screen, a paste-a-link demo, a before and after slider, install steps and questions.">
 <meta name="description" content="Get any song, podcast or video on Spotify, with synced lyrics, romaji, music videos and offline downloads. Free for Mac and Windows.">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0A0C0B">
 <meta property="og:title" content="Local Lyrics">
 <meta property="og:description" content="Any song, podcast or video on Spotify, with lyrics that follow along.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://locallyrics.pages.dev/">
-<meta property="og:image" content="https://locallyrics.pages.dev/share.png">
+<meta property="og:image" content="https://locallyrics.pages.dev/share-pines.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://locallyrics.pages.dev/">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&family=Spline+Sans+Mono&display=swap">
 <style>
-/* Six text sizes only: 14 16 19 28 46 64. Corners: 8 buttons and boxes, 14 windows, round for chips and round buttons.
-   One gap between sections (--gap). Two fonts: Familjen Grotesk, and Spline Sans Mono for the Terminal line. */
-:root{--g:#1ED760;--k:#000;--k2:#121212;--k3:#1F1F1F;--line:#2E2E2E;--soft:#B3B3B3;--ink:#fff;--on:#000;--gap:140px;
+/* Bright green (--g) only on the logo, main buttons and play buttons. Text sizes: 14 16 19 28 46 64. */
+:root{--g:#1ED760;--k:#0A0C0B;--k2:#141716;--k3:#1F2221;--line:#2F3432;--soft:#B4BAB6;--ink:#fff;--sg:#A9D3B5;
+  --field:#1B3325;--fink:#EEF5F0;--fdim:#9DB8A6;--fline:#ffffff2e;--fpick:#0F1F16;--gap:140px;
   --f:"Familjen Grotesk","Hiragino Sans","Yu Gothic","Noto Sans JP","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:88px}
+html{scroll-behavior:smooth}
 body{margin:0;background:var(--k);color:var(--ink);font:16px/1.5 var(--f);overflow-x:clip;-webkit-font-smoothing:antialiased}
-button,input{font:inherit;color:inherit}
-h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}
-ul,ol{list-style:none}
-a{color:inherit;text-underline-offset:3px}
-:focus-visible{outline:3px solid var(--g);outline-offset:3px;border-radius:8px}
-.wrap{width:100%;max-width:1212px;margin:0 auto;padding:0 16px}
-section{padding-top:var(--gap)}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--sg);outline-offset:3px;border-radius:8px}
+[hidden]{display:none!important}
 h1{font-size:64px;line-height:1.02;letter-spacing:-.03em;font-weight:700}
-h2{font-size:46px;line-height:1.06;letter-spacing:-.025em;font-weight:700;text-wrap:balance;max-width:16em}
+h2{font-size:46px;line-height:1.06;letter-spacing:-.025em;font-weight:700;text-wrap:balance}
+h2.m{font-size:28px;line-height:1.15;letter-spacing:-.02em}
 h3{font-size:19px;line-height:1.3;font-weight:700}
-.lead{font-size:19px;color:var(--soft);max-width:640px;margin-top:16px}
+.lead{font-size:19px;color:var(--soft);max-width:34em;margin-top:12px}
 .note{font-size:14px;color:var(--soft)}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:8px;background:var(--g);color:var(--on);font-weight:700;text-decoration:none;border:0;cursor:pointer}
-.btn:hover{background:#3BE477}
-.chip{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #7C7C7C;background:none;cursor:pointer;font-weight:500}
-.chip:hover{border-color:#fff}
-.chip[aria-pressed=true]{background:var(--g);color:var(--on);border-color:var(--g)}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.play{width:48px;height:48px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;flex:none}
-.play:focus-visible{border-radius:50%}
-.play svg{width:20px;height:20px;fill:currentColor}
-.art{border-radius:8px;width:52px;height:52px;flex:none}
-
-header{position:sticky;top:0;z-index:9;background:var(--k)}
-header .wrap{display:flex;align-items:center;gap:28px;min-height:72px}
-.brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;text-decoration:none;min-height:44px}
-.brand svg{width:32px;height:32px}
-header nav{display:flex;gap:4px;margin-left:auto}
-header nav a{display:flex;align-items:center;min-height:44px;padding:0 12px;text-decoration:none}
-header nav a:hover{text-decoration:underline}
-header .btn{min-height:44px;padding:0 18px}
-
-/* top */
-.hero{padding-top:48px}
-.hero .top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px 64px;align-items:end;padding-bottom:48px}
-.hero .lead{margin:0}
+.w{width:100%;max-width:1212px;margin:0 auto;padding:0 16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:8px;background:var(--g);color:#000;font-weight:700;text-decoration:none;border:0;cursor:pointer}
+.btn:hover{background:#3BE477}.btn.q{background:none;color:inherit;border:1px solid #8a918d}.btn.q:hover{border-color:currentColor}
 .act{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-top:24px}
-.rot{display:inline-block;overflow:hidden;vertical-align:bottom;white-space:nowrap;box-sizing:content-box;padding:0 .08em .12em 0;margin:0 -.08em -.12em 0;transition:width .4s cubic-bezier(.4,0,.2,1);color:var(--g)}
-.rot span{display:inline-block;transition:transform .3s,opacity .3s}
-.rot .out{transform:translateY(-60%);opacity:0}.rot .in{transform:translateY(60%);opacity:0;transition:none}
-.field{background:var(--g);color:var(--on)}
-.field :focus-visible{outline-color:#000}
-.field>.wrap{display:grid;grid-template-columns:240px minmax(0,1fr);gap:32px 64px;padding-top:40px;padding-bottom:40px}
-.songs{display:grid;gap:8px;align-content:start}
-.songs button{text-align:left;border:0;background:none;border-radius:8px;padding:10px 14px;min-height:60px;cursor:pointer;font-weight:700}
-.songs small{display:block;font-size:14px;font-weight:400}
-.songs button:hover{background:#0000001a}
-.songs button[aria-pressed=true]{background:#000;color:#fff}
-#ly{display:grid;gap:14px;min-height:352px;align-content:center}
-#ly button{display:block;width:100%;min-height:44px;text-align:left;border:0;background:none;cursor:pointer;padding:2px 0;color:#000000b0}
-#ly b{display:block;font-size:46px;line-height:1.08;letter-spacing:-.02em;font-weight:700}
-#ly span{display:block;font-size:19px;font-weight:500;line-height:1.4}
-#ly button:hover,#ly .on button{color:#000}
-.on>b,.on>button>b{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:8px;text-decoration-skip-ink:none}
-.bar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;border-top:2px solid #000;padding-top:20px}
-.bar .play{background:#000;color:var(--g)}
-.tl{flex:1 1 200px;height:6px;border-radius:999px;background:#00000040;overflow:hidden}
-.tl i{display:block;height:100%;width:0;background:#000}
-.bar .chip{border-color:#000}.bar .chip[aria-pressed=true]{background:#000;color:#fff}
-
-/* steps with the paste box */
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:48px 64px;margin-top:48px;align-items:start}
-.steps{display:grid;gap:24px}
-.steps li{border-top:1px solid var(--line);padding-top:20px}
-.steps p{color:var(--soft);margin-top:4px;max-width:34em}
-.win{background:var(--k2);border:1px solid var(--line);border-radius:14px;padding:24px}
-.box{display:flex;gap:8px;background:#fff;color:#000;border-radius:8px;padding:6px;margin-top:16px}
-.box output{flex:1;min-height:48px;display:flex;align-items:center;padding:0 12px;overflow-wrap:anywhere;line-height:1.3}
-.rows{margin-top:16px}
-.rows li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
-.rows b{display:block;font-size:16px;line-height:1.3}
-.rows span{color:var(--soft);font-size:14px}
-.rows .new{animation:land .5s cubic-bezier(.2,.8,.3,1)}
-@keyframes land{from{transform:translateY(-20px);opacity:0}}
-
-/* downloads */
-.flip{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
-.pl{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin-bottom:8px}
-.pl b{display:block;font-size:28px;line-height:1.15;letter-spacing:-.02em}
-.pl .chips{margin-left:auto}
-.ring{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--g) calc(var(--v,0)*1%),#3a3a3a 0)}
+.chip{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #7f8682;background:none;cursor:pointer;font-weight:500}
+.chip:hover{border-color:currentColor}.chip[aria-pressed=true]{background:#E6EAE7;color:#000;border-color:#E6EAE7}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.brand{display:inline-flex;align-items:center;gap:10px;font-size:19px;font-weight:700;text-decoration:none;min-height:44px}.brand svg{width:32px;height:32px}
+.hd{display:flex;align-items:center;gap:24px;min-height:76px}.hd nav{display:flex;margin-left:auto}.hd nav a{padding:0 12px;min-height:44px;display:flex;align-items:center;text-decoration:none}.hd nav a:hover{text-decoration:underline}
+.hd .btn{min-height:44px;padding:0 18px}
+.rot{display:inline-block;overflow:hidden;vertical-align:bottom;white-space:nowrap;box-sizing:content-box;padding:0 .08em .12em 0;margin:0 -.08em -.12em 0;transition:width .4s cubic-bezier(.4,0,.2,1);color:var(--sg)}
+.rot span{display:inline-block;transition:transform .3s,opacity .3s}.rot .out{transform:translateY(-60%);opacity:0}.rot .in{transform:translateY(60%);opacity:0;transition:none}
+.ring{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--sg) calc(var(--v,0)*1%),#4a4f4c 0)}
 .ring::before{content:"";width:20px;height:20px;border-radius:50%;background:var(--k2);grid-area:1/1}
-.ring.ok{background:var(--g)}
-.ring.ok::before{border-radius:0;width:12px;height:6px;background:none;border:solid #000;border-width:0 0 3px 3px;transform:rotate(-45deg) translate(1px,-1px)}
-.status{margin-top:16px;min-height:24px;color:var(--soft)}
-.plain{display:grid;gap:0}
-.plain li{border-top:1px solid var(--line);padding:16px 0}
+.ring.ok{background:var(--sg)}.ring.ok::before{border-radius:0;width:12px;height:6px;background:none;border:solid #000;border-width:0 0 3px 3px;transform:rotate(-45deg) translate(1px,-1px)}
 
-/* what it does */
-.does{margin-top:48px;border-bottom:1px solid var(--line)}
-.does>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:4px 64px;padding:22px 0;border-top:1px solid var(--line)}
-.does dt{font-size:19px;font-weight:700;line-height:1.3}
-.does dd{color:var(--soft);max-width:640px}
+/* demos: each fits the box it sits in */
+.d{container-type:inline-size;width:100%}
+.play{width:48px;height:48px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;flex:none;background:var(--g);color:#000}.play:focus-visible{border-radius:50%}.play svg{width:20px;height:20px;fill:currentColor}
+.ly{display:grid;gap:10px;margin:24px 0}
+.ly button{display:block;width:100%;min-height:44px;text-align:left;border:0;background:none;cursor:pointer;padding:2px 0;color:var(--dim,var(--soft))}
+.ly b{display:block;font-size:28px;line-height:1.12;letter-spacing:-.02em;font-weight:700}
+.ly span{display:block;font-weight:500;margin-top:10px}
+.ly button:hover,.ly .on button{color:var(--hi,var(--ink))}
+.ly .on b{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:7px;text-decoration-skip-ink:none}
+@container(min-width:600px){.ly b{font-size:46px;line-height:1.08}.ly span{font-size:19px}}
+.bar{display:flex;gap:16px;align-items:center}.tl{flex:1;height:6px;border-radius:9px;background:#ffffff33;overflow:hidden}.tl i{display:block;height:100%;width:0;background:currentColor}
+.box{display:flex;flex-wrap:wrap;gap:8px;background:#fff;color:#000;border-radius:8px;padding:6px;margin-top:16px}.box output{flex:1 1 220px;min-height:48px;display:flex;align-items:center;padding:0 12px;overflow-wrap:anywhere;line-height:1.3}.box .btn{flex:0 1 auto}
+@container(max-width:430px){.box .btn{flex:1 1 100%}}
+.rows{margin-top:12px}.rows li{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:11px 0;border-top:1px solid var(--rl,var(--line))}.rows li:first-child{border-top:0}
+.rows b{display:block;line-height:1.3}.rows span{font-size:14px;color:var(--dim,var(--soft))}
+.art{width:48px;height:48px;border-radius:8px;background:var(--a)}
+.new{animation:land .5s cubic-bezier(.2,.8,.3,1)}@keyframes land{from{transform:translateY(-20px);opacity:0}}
+.pl{display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px}.pl h3+span{font-size:14px;color:var(--dim,var(--soft))}.pl .chips{margin-left:auto}@container(max-width:480px){.pl .chips{margin-left:0}}
+.st{margin-top:8px;min-height:24px;color:var(--dim,var(--soft))}
+.vid{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#0c1512}
+.vid img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;animation:drive 16s linear infinite alternate}
+@keyframes drive{to{transform:scale(1.18) translateY(4%)}}.vid.stop img{animation-play-state:paused}
+.vid p{position:absolute;left:0;right:0;bottom:0;padding:48px 20px 20px 84px;font-size:19px;font-weight:700;color:#fff;background:linear-gradient(transparent,#000c)}
+.vid .play{position:absolute;left:20px;bottom:12px;z-index:1}
+.panel{background:var(--k2);border-radius:14px;padding:28px}
+.panel.f{background:var(--field);color:var(--fink);--dim:var(--fdim);--hi:var(--fink);--rl:var(--fline)}
+.f .tl{background:var(--fline)}.f .chip{border-color:var(--fdim)}.f .chip[aria-pressed=true]{background:var(--fink);color:var(--field);border-color:var(--fink)}.f .lead,.f .note{color:var(--fdim)}.f .ring::before{background:var(--field)}
 
-/* before and after */
-.cmp{position:relative;height:460px;border-radius:14px;overflow:hidden;border:1px solid var(--line);--x:42%;touch-action:pan-y;margin-top:48px}
-.side{position:absolute;inset:0;padding:28px 32px 100px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:center}
-.bef{background:var(--k3)}
-.bef p{font-size:28px;line-height:1.2;font-weight:700;color:var(--soft);max-width:9em}
-.aft{background:var(--g);color:#000;clip-path:inset(0 0 0 var(--x))}
-.aft ol{grid-column:2;display:grid;gap:12px}
-.aft li{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.02em;color:#000000b0}
-.aft .on{color:#000;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px;text-decoration-skip-ink:none}
-.cmp .foot{position:absolute;left:0;right:0;bottom:0;height:76px;background:#000;display:flex;align-items:center;gap:14px;padding:0 24px;font-size:14px}
-.cmp .foot b{display:block;font-size:16px}.cmp .foot span{color:var(--soft)}
-.knob{position:absolute;top:0;bottom:76px;left:var(--x);width:4px;margin-left:-2px;background:#fff;pointer-events:none}
-.knob::after{content:"";position:absolute;top:50%;left:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 7l-5 5 5 5M15 7l5 5-5 5'/%3E%3C/svg%3E") center/26px no-repeat}
-.cmp input{position:absolute;inset:0 0 76px;width:100%;height:calc(100% - 76px);opacity:0;cursor:ew-resize;margin:0}
-.cmp input:focus-visible~.knob::after{outline:3px solid var(--g);outline-offset:3px}
-.cap{display:flex;justify-content:space-between;gap:16px;padding-top:12px;color:var(--soft)}
+/* install, questions, end */
+.inst ol{counter-reset:n;margin-top:12px}.inst ol li{counter-increment:n;display:grid;grid-template-columns:40px minmax(0,1fr);padding:18px 0;border-top:1px solid var(--line)}.inst ol li:first-child{border-top:0}
+.inst ol li::before{content:counter(n);font-size:28px;line-height:1.05;font-weight:700;color:var(--sg)}.inst ol p{color:var(--soft);margin-top:4px}
+.cmd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;background:var(--k3);border-radius:8px;padding:8px 8px 8px 14px}code{font:14px/1.5 "Spline Sans Mono",ui-monospace,Menlo,monospace;flex:1 1 200px;overflow-wrap:anywhere}.cmd .chip{border-radius:8px}
+details{border-top:1px solid var(--line)}details:first-child{border-top:0}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:60px;padding:10px 0;font-size:19px;line-height:1.3;font-weight:700}summary::-webkit-details-marker{display:none}
+summary::after{content:"";flex:none;width:11px;height:11px;border:solid var(--sg);border-width:0 3px 3px 0;transform:rotate(45deg);margin:-6px 6px 0 0}details[open] summary::after{transform:rotate(-135deg);margin-top:6px}
+details p{color:var(--soft);padding-bottom:18px;max-width:640px}
+.foot{padding:32px 0 56px;font-size:14px;color:var(--soft)}.foot div{display:flex;flex-wrap:wrap;gap:0 24px}.foot a{display:flex;align-items:center;min-height:44px}.foot p{max-width:640px;margin-top:8px}
 
-/* install */
-.inst{margin-top:32px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px 64px;align-items:start}
-.inst ol{counter-reset:n}
-.inst ol li{counter-increment:n;display:grid;grid-template-columns:44px minmax(0,1fr);padding:20px 0;border-top:1px solid var(--line)}
-.inst ol li::before{content:counter(n);font-size:28px;line-height:1.1;font-weight:700;color:var(--g)}
-.inst ol p{color:var(--soft);margin-top:4px}
-.cmd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;background:var(--k3);border-radius:8px;padding:8px 8px 8px 14px}
-code{font:14px/1.5 "Spline Sans Mono",ui-monospace,Menlo,monospace;flex:1 1 220px;overflow-wrap:anywhere}
-.cmd .chip{border-radius:8px}
-.aside{background:var(--k2);border:1px solid var(--line);border-radius:14px;padding:24px}
-.aside p{color:var(--soft);margin-top:8px}
-
-/* questions */
-.qs{margin-top:40px;border-bottom:1px solid var(--line);max-width:860px}
-details{border-top:1px solid var(--line)}
-summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:64px;padding:12px 0;font-size:19px;line-height:1.3;font-weight:700}
-summary::-webkit-details-marker{display:none}
-summary::after{content:"";flex:none;width:12px;height:12px;border:solid var(--g);border-width:0 3px 3px 0;transform:rotate(45deg);margin:-6px 6px 0 0;transition:transform .2s}
-details[open] summary::after{transform:rotate(-135deg);margin-top:6px}
-details p{color:var(--soft);max-width:640px;padding-bottom:20px}
-
-/* download again */
-.get{margin-top:var(--gap);background:var(--g);color:#000;padding:72px 0}
-.get .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 64px;align-items:center}
-.get h2{font-size:64px;line-height:1.02}
-.get p{font-size:19px;margin-top:12px;max-width:26em}
-.get .files{display:grid;gap:12px}
-.get .btn{background:#000;color:#fff;min-height:76px;justify-content:space-between;gap:16px;font-size:19px;text-align:left}
-.get .btn small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
-.get .btn svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-.get .btn:hover{background:#1c1c1c}
-.get :focus-visible{outline-color:#000}
-footer{padding:40px 0 64px;color:var(--soft);font-size:14px}
-footer .wrap{display:grid;gap:12px}
-footer ul{display:flex;flex-wrap:wrap;gap:0 24px;align-items:center}
-footer li a{display:flex;align-items:center;min-height:44px}
-footer p{max-width:640px}
+/* one tall picture behind the whole page: top of the picture at the top of the page, bottom at the end.
+   --veil darkens it behind the middle sections so text stays easy to read */
+#drive{position:relative;--soft:#DAE2DC;--line:#ffffff2b}
+.sky{position:fixed;inset:0;overflow:hidden;z-index:-1;background:#040807}
+.sky img{position:absolute;left:0;top:0;width:auto;height:max(177.8vw,200vh);max-width:none;transform:translateY(var(--y,0px));will-change:transform}
+.sky::before,.sky::after{content:"";position:absolute;inset:0;z-index:1}
+.sky::before{background:#040807;opacity:var(--veil,0)}
+.sky::after{background:linear-gradient(#040807a6,#04080700 130px),linear-gradient(90deg,#040807bf,#0408078c 42%,#04080700 76%)}
+#drive .top{min-height:min(100vh,940px);display:grid;grid-template-rows:auto 1fr auto;padding-bottom:56px}
+#drive h1{margin-top:7vh}
+#drive .hero-ly{align-self:end;margin-top:40px;max-width:640px;--dim:#ffffffd1}
+/* text straight on the picture gets a soft dark edge */
+#drive .two>div:not(.panel):not(.d),#drive .fin>*:not(.act),#drive .foot,#drive .hero-ly b{text-shadow:0 0 3px #040807,0 0 14px #040807,0 0 28px #040807}
+#drive .two .lead,#drive .fin .lead,#drive .foot{color:#EDF2EE}
+#drive section{padding:calc(var(--gap)/2) 0}
+#drive .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:28px 64px;align-items:center}
+#drive .panel{background:#0B1411f2}
+#drive .r>:first-child{order:2}#drive .r{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+#drive .end{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+#drive .fin{min-height:70vh;display:grid;align-content:center}
+#drive .fin .q{background:#040807b3}
 
 @media(max-width:900px){
-  :root{--gap:80px}
-  h1,.get h2{font-size:46px}h2{font-size:28px}
-  header nav{display:none}header .btn{margin-left:auto}
-  .hero{padding-top:24px}
-  .hero .top,.field>.wrap,.two,.flip,.inst,.get .wrap{grid-template-columns:minmax(0,1fr)}
-  .hero .top{padding-bottom:32px}
-  .songs{grid-template-columns:repeat(3,minmax(0,1fr))}.songs button{padding:8px 10px}
-  #ly{min-height:264px}#ly b{font-size:28px}#ly span{font-size:16px}
-  .two{margin-top:32px;gap:32px}
-  .flip .win{order:1}
-  .does{margin-top:32px}.does>div{grid-template-columns:minmax(0,1fr)}
-  .cmp{height:440px;margin-top:32px}.side{padding:20px 16px 96px;gap:12px}.aft li,.bef p{font-size:19px}.bef p{max-width:5em}.cmp .foot{padding:0 16px}
+  :root{--gap:80px}h1{font-size:46px}h2{font-size:28px}.hd nav{display:none}.hd .btn{margin-left:auto}
+  #drive .two,#drive .r,#drive .end{grid-template-columns:minmax(0,1fr)}#drive .r>:first-child{order:0}
+  .panel{padding:20px 16px}#drive h1{margin-top:40px}.sky img{left:50%;transform:translate(-50%,var(--y,0px))}.sky::after{background:#04080785}
+
 }
-@media(max-width:520px){.win{padding:16px}.box{flex-direction:column}.pl .chips{margin-left:0}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header><div class="wrap">
-  <a class="brand" href="#top"><svg xmlns="http://www.w3.org/2000/svg" viewBox="100 100 824 824" aria-hidden="true"><rect x="100" y="100" width="824" height="824" rx="150" fill="#1ED760"/><g fill="#121212"><path d="M273.9 725.6 L274.8 734.9 L277.6 743.9 L280.7 750.2 L286.4 757.8 L293.3 764.1 L301.4 768.9 L310.3 772.1 L319.6 773.5 L329.0 773.0 L338.1 770.8 L346.6 766.7 L352.4 762.7 L359.0 756.0 L364.3 748.2 L367.9 739.5 L369.7 730.3 L369.7 292.9 L367.9 283.6 L365.3 277.0 L360.5 269.0 L355.9 263.6 L350.5 259.0 L342.4 254.2 L335.9 251.6 L326.6 249.8 L317.2 249.8 L308.0 251.6 L299.3 255.2 L291.5 260.5 L284.8 267.1 L279.6 274.9 L276.0 283.6 L274.2 292.9 L273.9 725.6Z"/><path d="M574.0 571.7 L573.3 577.4 L571.3 582.4 L568.0 586.9 L563.2 590.7 L557.8 593.0 L537.2 597.9 L520.9 603.8 L503.0 612.8 L486.5 623.9 L475.9 633.0 L464.9 644.6 L457.1 655.3 L450.0 668.0 L444.8 681.8 L442.1 696.9 L442.4 710.3 L445.2 722.9 L451.2 735.8 L459.2 746.3 L470.6 756.3 L482.9 763.5 L494.0 767.9 L504.1 770.7 L516.7 772.8 L529.9 773.6 L541.3 773.2 L555.0 771.5 L566.4 769.2 L580.1 765.2 L593.4 759.9 L604.0 754.7 L616.2 747.5 L627.5 739.2 L636.1 731.7 L645.3 722.1 L653.2 712.0 L658.8 703.0 L665.6 687.9 L670.0 671.5 L670.0 425.3 L670.6 421.1 L672.2 416.7 L674.4 413.1 L677.2 409.9 L681.3 407.0 L685.2 405.3 L689.4 404.4 L693.6 404.3 L711.0 408.4 L727.2 413.7 L746.9 422.6 L756.0 428.0 L764.7 434.2 L772.5 440.9 L778.8 447.5 L785.2 456.0 L790.9 465.3 L795.6 469.2 L801.6 470.8 L807.0 469.9 L811.6 467.0 L815.1 461.9 L816.0 457.9 L816.3 450.1 L815.1 426.2 L813.5 413.6 L808.9 392.6 L805.4 381.3 L797.7 362.5 L792.8 352.8 L782.9 336.6 L776.6 328.0 L764.0 313.4 L750.8 300.7 L736.6 289.3 L728.4 283.7 L713.0 274.5 L697.7 266.9 L681.7 260.6 L665.8 255.6 L643.4 251.1 L622.5 249.6 L612.6 250.5 L601.1 254.4 L595.3 257.7 L590.1 261.7 L582.2 270.8 L576.8 281.5 L574.6 290.1 L574.0 297.6 L574.0 571.7Z"/></g><metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo4NGQyNzA1Ni1iYWNlLTRkMjItYjMzMS0yYmQ5NjI5YTRlZTEAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaJ5FnxGt+XwBo5Zk5tN7wtoAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpiNmQ3ZDMwMi05ZmFiLTQwNGQtOTYxOS0yMWZiMjA2NzMxZTdscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoiFqqziLpZ2kRcEGvJv1ziQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgg/je0mm0aXOOu6T9MkjTLv4NS6F4zIros5KWtaCtuGzCkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaKvZy5/2ttvpEQ32fKNJSIwAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIN2Tg3SFYW2aqH4EU/EdJeP4QdByR3yQcp5xoOAlnRnJZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GQeFZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjg0ZDI3MDU2LWJhY2UtNGQyMi1iMzMxLTJiZDk2MjlhNGVlMS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjkxNzYyY2Y5LWU0NzAtNDM2YS05ZjZkLTE5ZWFlZWI3Yzk0ZXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCD+N7SabRpc467pP0ySNMu/g1LoXjMiuizkpa1oK24bMKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggXed7G06SvXMgPXKWZdG0X2JuLupRV19GyW1LlSRg31aiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggwTLxrH4Hizxq6TZtN+PrCHHfD+SZHujNxNWEIu//0nl0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQOJYugdBh4KRsoZHJAwkoPAGlXdwWiWDE9PxkhVmMOA77WdsgOt0DG7l6naBVmES6SHPWYyPa2M0fIfESa095fg=</c2pa:manifest></metadata></svg>Local Lyrics</a>
-  <nav aria-label="Page"><a href="#how">How it works</a><a href="#downloads">Downloads</a><a href="#install">Install</a><a href="#questions">Questions</a></nav>
-  <a class="btn" href="#get" data-dl>Download</a>
-</div></header>
 
-<main id="top">
-<section class="hero">
-  <div class="wrap top">
-    <h1 aria-label="Any song, podcast or video on Spotify">Any <span class="rot"><span>song</span></span><br>on Spotify.</h1>
-    <div>
-      <p class="lead">Paste a YouTube link or drop in a file. It shows up in the Spotify you already use, with lyrics that follow the song.</p>
-      <div class="act"><a class="btn" href="#get" data-dl data-long>Download for free</a><span class="note">Mac (M1 or newer) and Windows.<br>Works on Spotify Free.</span></div>
-    </div>
+<main id="drive">
+  <div class="sky"><picture><source media="(max-width:620px)" srcset="pines-small.jpg"><img src="pines.jpg" alt="" fetchpriority="high"></picture></div>
+  <div class="w top">
+    <header class="hd"><a class="brand" href="#"><svg xmlns="http://www.w3.org/2000/svg" viewBox="100 100 824 824" aria-hidden="true"><rect x="100" y="100" width="824" height="824" rx="150" fill="#1ED760"/><g fill="#121212"><path d="M273.9 725.6 L274.8 734.9 L277.6 743.9 L280.7 750.2 L286.4 757.8 L293.3 764.1 L301.4 768.9 L310.3 772.1 L319.6 773.5 L329.0 773.0 L338.1 770.8 L346.6 766.7 L352.4 762.7 L359.0 756.0 L364.3 748.2 L367.9 739.5 L369.7 730.3 L369.7 292.9 L367.9 283.6 L365.3 277.0 L360.5 269.0 L355.9 263.6 L350.5 259.0 L342.4 254.2 L335.9 251.6 L326.6 249.8 L317.2 249.8 L308.0 251.6 L299.3 255.2 L291.5 260.5 L284.8 267.1 L279.6 274.9 L276.0 283.6 L274.2 292.9 L273.9 725.6Z"/><path d="M574.0 571.7 L573.3 577.4 L571.3 582.4 L568.0 586.9 L563.2 590.7 L557.8 593.0 L537.2 597.9 L520.9 603.8 L503.0 612.8 L486.5 623.9 L475.9 633.0 L464.9 644.6 L457.1 655.3 L450.0 668.0 L444.8 681.8 L442.1 696.9 L442.4 710.3 L445.2 722.9 L451.2 735.8 L459.2 746.3 L470.6 756.3 L482.9 763.5 L494.0 767.9 L504.1 770.7 L516.7 772.8 L529.9 773.6 L541.3 773.2 L555.0 771.5 L566.4 769.2 L580.1 765.2 L593.4 759.9 L604.0 754.7 L616.2 747.5 L627.5 739.2 L636.1 731.7 L645.3 722.1 L653.2 712.0 L658.8 703.0 L665.6 687.9 L670.0 671.5 L670.0 425.3 L670.6 421.1 L672.2 416.7 L674.4 413.1 L677.2 409.9 L681.3 407.0 L685.2 405.3 L689.4 404.4 L693.6 404.3 L711.0 408.4 L727.2 413.7 L746.9 422.6 L756.0 428.0 L764.7 434.2 L772.5 440.9 L778.8 447.5 L785.2 456.0 L790.9 465.3 L795.6 469.2 L801.6 470.8 L807.0 469.9 L811.6 467.0 L815.1 461.9 L816.0 457.9 L816.3 450.1 L815.1 426.2 L813.5 413.6 L808.9 392.6 L805.4 381.3 L797.7 362.5 L792.8 352.8 L782.9 336.6 L776.6 328.0 L764.0 313.4 L750.8 300.7 L736.6 289.3 L728.4 283.7 L713.0 274.5 L697.7 266.9 L681.7 260.6 L665.8 255.6 L643.4 251.1 L622.5 249.6 L612.6 250.5 L601.1 254.4 L595.3 257.7 L590.1 261.7 L582.2 270.8 L576.8 281.5 L574.6 290.1 L574.0 297.6 L574.0 571.7Z"/></g></svg>Local Lyrics</a><nav aria-label="Page"><a href="#d-down">Downloads</a><a href="#d-inst">Install</a><a href="#d-inst">Questions</a></nav><a class="btn" href="#d-get" data-dl>Download</a></header>
+    <div><h1>Any <span class="rot"><span>song</span></span><br>on Spotify.</h1><p class="lead">Paste a YouTube link or drop in a file. It shows up in the Spotify you already use, with lyrics that follow the song.</p><div class="act"><a class="btn" href="#d-get" data-dl data-long>Download for free</a><span class="note">Mac (M1 or newer) and Windows.<br>Works on Spotify Free.</span></div></div>
+    <div class="hero-ly"><div class="d" data-d="lyrics"></div></div>
   </div>
-  <div class="field"><div class="wrap">
-    <div class="songs" role="group" aria-label="Pick a song"></div>
-    <ol id="ly" aria-label="Lyrics. Press a line to jump to it"></ol>
-    <div class="bar"><button class="play" id="pp" aria-label="Pause"></button><div class="tl"><i></i></div><div class="chips" id="modes" role="group" aria-label="Show"></div></div>
-  </div></div>
-</section>
-
-<section id="how"><div class="wrap">
-  <h2>Paste a link. It's in your library.</h2>
-  <p class="lead">You do it from Spotify's own search bar. There's no second app to switch to.</p>
-  <div class="two">
-    <ol class="steps">
-      <li><h3>Find it</h3><p>Paste a YouTube link into Spotify's search, or type a name and press Shift and Enter. You can also drop in files you already have.</p></li>
-      <li><h3>Let it add the lyrics</h3><p>Local Lyrics looks on lyric sites first. If there's nothing good, it listens to the song and writes the lines in time with the music.</p></li>
-      <li><h3>Press play</h3><p>The song sits in your library like any other, at the same volume, with its lyrics in Spotify's own lyrics view.</p></li>
-    </ol>
-    <div class="win">
-      <div class="chips" id="ex" role="group" aria-label="Pick a link to try"></div>
-      <div class="box"><output aria-live="polite"></output><button class="btn" id="add">Add to Spotify</button></div>
-      <ul class="rows" id="lib" aria-label="Your library"></ul>
-    </div>
+  <div class="w">
+    <section class="two"><div><h2>Paste a link. It's in your library.</h2><p class="lead">You do it from Spotify's own search bar.</p></div><div class="panel"><div class="d" data-d="paste"></div></div></section>
+    <section class="two r"><div><h2>Sing along in Japanese or Korean.</h2><p class="lead">Romaji and translations for scripts you can't read, on Spotify's own songs too.</p></div><div class="panel"><div class="d" data-d="romaji"></div></div></section>
+    <section class="two" id="d-down"><div><h2>Take a whole playlist offline.</h2><p class="lead">When the internet drops, Spotify plays the copy on your computer.</p></div><div class="panel"><div class="d" data-d="down"></div></div></section>
+    <section class="two r"><div><h2>Music videos, in time with the song.</h2><p class="lead">They play in Spotify's own video player, even when the video has a long intro.</p></div><div class="d" data-d="video"></div></section>
+    <section class="end" id="d-inst"><div class="panel"><h2 class="m">How to install it</h2><div data-p="inst"></div></div><div class="panel"><h2 class="m">Questions</h2><div data-p="qs"></div></div></section>
+    <section class="fin" id="d-get"><h2>Get Local Lyrics.</h2><p class="lead">It's free, and works on Spotify Free.</p><div class="act" data-p="get"></div></section>
+    <footer class="foot" data-p="foot"></footer>
   </div>
-</div></section>
+</main>
 
-<section id="downloads"><div class="wrap">
-  <h2>Take a whole playlist offline.</h2>
-  <p class="lead">Press download on any playlist or album. When the internet drops, Spotify plays the copy on your computer.</p>
-  <div class="two flip">
-    <div class="win">
-      <div class="pl"><div class="art" style="background:#E4572E"></div><div><b>Road trip</b><span class="note">4 songs</span></div><div class="chips"><button class="chip" id="dl">Download</button><button class="chip" id="off" aria-pressed="false">Turn off wifi</button></div></div>
-      <ul class="rows" id="pl"></ul>
-      <p class="status" id="st" aria-live="polite"></p>
-    </div>
-    <ul class="plain">
-      <li><h3>Videos too</h3><p class="note">Pick Download with music videos to keep those as well.</p></li>
-      <li><h3>Only the ones you want</h3><p class="note">Select a few songs, right-click and download just those.</p></li>
-      <li><h3>It carries on by itself</h3><p class="note">Songs download in the background while you listen. Finished ones get a green mark.</p></li>
-    </ul>
-  </div>
-</div></section>
-
-<section id="does"><div class="wrap">
-  <h2>What else it does.</h2>
-  <dl class="does">
-    <div><dt>Writes lyrics by listening</dt><dd>For songs no lyric site has. It runs on your computer and picks out the vocals first, so loud drums don't throw it off.</dd></div>
-    <div><dt>Romaji for scripts you can't read</dt><dd>Japanese, Korean, Chinese, Russian, Hindi, Greek and more, written in English letters. It works on Spotify's own songs too.</dd></div>
-    <div><dt>Translation</dt><dd>Add a line with the meaning under each lyric when you want it.</dd></div>
-    <div><dt>Music videos</dt><dd>Add a video to any song and it plays in Spotify's video player, lined up with the song even when the video has a long intro.</dd></div>
-    <div><dt>Podcasts and long videos</dt><dd>Add them as audio and play them from your library.</dd></div>
-    <div><dt>Right-click to fix anything</dt><dd>Change the title, artist, cover, lyrics or video without leaving Spotify.</dd></div>
-    <div><dt>Timing you can correct</dt><dd>Tap along to sync a song by hand, or nudge one line that lands early.</dd></div>
-    <div><dt>Your files stay yours</dt><dd>Songs, lyrics and videos are normal files in a folder on your computer.</dd></div>
-  </dl>
-</div></section>
-
-<section id="compare"><div class="wrap">
-  <h2>The same song, before and after.</h2>
-  <p class="lead">Drag the handle.</p>
-  <div class="cmp">
-    <div class="side bef"><p>No lyrics for this song.</p></div>
-    <div class="side aft"><ol></ol></div>
-    <input type="range" min="4" max="96" value="42" aria-label="Slide between Spotify on its own and with Local Lyrics">
-    <div class="knob"></div>
-    <div class="foot"><div class="art" style="background:#F2B544;width:44px;height:44px"></div><div><b>Motorway</b><span>The Late Shift, your own file</span></div></div>
-  </div>
-  <div class="cap"><span>Spotify on its own</span><span>With Local Lyrics</span></div>
-</div></section>
-
-<section id="install"><div class="wrap">
-  <h2>How to install it, warnings included.</h2>
-  <p class="lead">Your computer will warn you the first time, because Local Lyrics isn't from a big company. Here's what you'll see and what to press.</p>
-  <div class="chips" id="os" role="group" aria-label="Your computer" style="margin-top:32px"><button class="chip" data-os="mac" aria-pressed="true">Mac</button><button class="chip" data-os="win" aria-pressed="false">Windows</button></div>
-  <div class="inst">
-    <ol data-for="mac">
+<template id="t-inst"><div class="inst"><div class="chips os" role="group" aria-label="Your computer" style="margin-top:16px"><button class="chip" data-os="mac" aria-pressed="true">Mac</button><button class="chip" data-os="win" aria-pressed="false">Windows</button></div><ol data-for="mac">
       <li><div><h3>Move it to Applications</h3><p>Open the zip you downloaded and drag Local Lyrics into your Applications folder.</p></div></li>
-      <li><div><h3>Let your Mac open it</h3><p>If it says the app is damaged or can't be opened, open Terminal, paste this line and press Enter. You only do it once.</p><div class="cmd"><code>xattr -cr "/Applications/Local Lyrics.app"</code><button class="chip" id="copy">Copy</button></div></div></li>
+      <li><div><h3>Let your Mac open it</h3><p>If it says the app is damaged or can't be opened, open Terminal, paste this line and press Enter. You only do it once.</p><div class="cmd"><code>xattr -cr "/Applications/Local Lyrics.app"</code><button class="chip" data-copy>Copy</button></div></div></li>
       <li><div><h3>Turn on lyrics</h3><p>Open Local Lyrics, go to Spotify setup and press Turn on lyrics. Spotify closes and opens again, so your music stops for a moment.</p></div></li>
       <li><div><h3>If your Mac blocks the change</h3><p>Press Open App Management settings, switch on Local Lyrics, then press Turn on lyrics again.</p></div></li>
     </ol>
@@ -294,13 +151,8 @@ footer p{max-width:640px}
       <li><div><h3>Turn on lyrics</h3><p>Open Local Lyrics, go to Spotify setup and press Turn on lyrics. Spotify closes and opens again, so your music stops for a moment.</p></div></li>
       <li><div><h3>If you got Spotify from the Microsoft Store</h3><p>That version can't be changed. Uninstall it, install Spotify from spotify.com and log in, then press Turn on lyrics.</p></div></li>
     </ol>
-    <div class="aside"><h3>Changed your mind?</h3><p>Go to Spotify setup and press Undo. That puts Spotify's original files back. Your songs keep their lyrics.</p><p data-for="mac">Do this before you delete the app.</p><p data-for="win" hidden>Uninstalling Local Lyrics does it for you too.</p></div>
-  </div>
-</div></section>
-
-<section id="questions"><div class="wrap">
-  <h2>Questions people ask first.</h2>
-  <div class="qs">
+    </div></template>
+<template id="t-qs">
     <details><summary>Is it free?</summary><p>Yes. Download it and use everything.</p></details>
     <details><summary>Does it work on Spotify Free?</summary><p>Yes. Your own files and their lyrics work without Premium.</p></details>
     <details><summary>What does it change on my computer?</summary><p>It changes the copy of Spotify on your computer so it can show your lyrics and videos. It keeps the original files, and Undo puts them back.</p></details>
@@ -308,92 +160,79 @@ footer p{max-width:640px}
     <details><summary>What happens when Spotify updates?</summary><p>An update can remove the lyrics. Local Lyrics puts them back by itself. If an update breaks something, it looks for a fix every few hours and adds it when it's out.</p></details>
     <details id="privacy"><summary>What data does it collect?</summary><p>None. There's no account and no tracking. To do its job it sends song names to lyric and music sites, gets videos from YouTube, and checks GitHub for updates. Translation sends the lyrics to a translation service. Groq and Last.fm are optional. If you set up Groq, it gets the song's audio to write the lyrics.</p></details>
     <details><summary>Am I allowed to download from YouTube?</summary><p>Only download things you have the rights to, like your own uploads, free releases or anything the creator says is fine to save. What you add is up to you.</p></details>
-  </div>
-</div></section>
-</main>
-
-<div class="get" id="get"><div class="wrap">
-  <div><h2>Get Local Lyrics.</h2><p>Install it, open Spotify and paste your first link.</p></div>
-  <div class="files">
-    <a class="btn" id="mac" href="https://github.com/laqeetrabbani01/local-lyrics-studio-fixes/releases/latest/download/Local-Lyrics-mac-arm64.zip"><span>Download for Mac<small>M1 or newer, zip file</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v13M6 11l6 6 6-6M5 21h14"/></svg></a>
-    <a class="btn" id="win" href="https://github.com/laqeetrabbani01/local-lyrics-studio-fixes/releases/latest/download/Local-Lyrics-windows-setup.exe"><span>Download for Windows<small>64-bit, installer</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v13M6 11l6 6 6-6M5 21h14"/></svg></a>
-  </div>
-</div></div>
-
-<footer><div class="wrap">
-  <ul><li><a href="#privacy" id="pv">Privacy</a></li><li><a href="mailto:laqeetrabbani01@gmail.com">laqeetrabbani01@gmail.com</a></li><li><a href="https://github.com/laqeetrabbani01/local-lyrics-studio-fixes/releases">All versions</a></li></ul>
-  <p>Not affiliated with or endorsed by Spotify. Spotify is a trademark of Spotify AB. The songs and artists shown on this page are made up.</p>
-</div></footer>
+  </template>
+<template id="t-get"><a class="btn" href="https://github.com/laqeetrabbani01/local-lyrics-studio-fixes/releases/latest/download/Local-Lyrics-mac-arm64.zip">Download for Mac</a><a class="btn q" href="https://github.com/laqeetrabbani01/local-lyrics-studio-fixes/releases/latest/download/Local-Lyrics-windows-setup.exe">Download for Windows</a></template>
+<template id="t-foot"><div><a href="#privacy" id="pv">Privacy</a><a href="mailto:laqeetrabbani01@gmail.com">laqeetrabbani01@gmail.com</a><a href="https://github.com/laqeetrabbani01/local-lyrics-studio-fixes/releases">All versions</a></div><p>Not affiliated with or endorsed by Spotify. Spotify is a trademark of Spotify AB. The songs and artists shown on this page are made up.</p></template>
 
 <script>
 {
-const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const $$=(s,r=document)=>[...r.querySelectorAll(s)],$=(s,r=document)=>r.querySelector(s);
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const press=(b,on)=>b.setAttribute('aria-pressed',on);
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+for(const e of $$('[data-p]'))e.append($('#t-'+e.dataset.p).content.cloneNode(true));
+for(const r of $$('.inst')){$('.os',r).onclick=e=>{const o=e.target.dataset.os;if(!o)return;$$('.os button',r).forEach(b=>press(b,b.dataset.os===o));$$('ol[data-for]',r).forEach(l=>l.hidden=l.dataset.for!==o)};
+  const c=$('[data-copy]',r);c.onclick=async()=>{try{await navigator.clipboard.writeText($('code',r).textContent);c.textContent='Copied'}catch{getSelection().selectAllChildren($('code',r));c.textContent='Selected'}setTimeout(()=>c.textContent='Copy',1800)}}
 
-// the visitor's computer: the download buttons and the install steps start on it
-const ua=((navigator.userAgentData?.platform||'')+' '+navigator.platform+' '+navigator.userAgent).toLowerCase();
-const phone=/iphone|ipad|android/.test(ua)||(/mac/.test(ua)&&navigator.maxTouchPoints>1);
-const mine=phone?'':/mac/.test(ua)?'mac':/win/.test(ua)?'win':'';
-if(mine)$$('[data-dl]').forEach(a=>{a.href=$('#'+mine).href;if(a.dataset.long!==undefined)a.textContent=mine==='mac'?'Download for Mac':'Download for Windows'});
-const os=o=>{$$('#os button').forEach(b=>press(b,b.dataset.os===o));$$('[data-for]').forEach(e=>e.hidden=e.dataset.for!==o)};
-$('#os').onclick=e=>e.target.dataset.os&&os(e.target.dataset.os);if(mine)os(mine);
-$('#copy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText($('.cmd code').textContent);b.textContent='Copied'}catch{getSelection().selectAllChildren($('.cmd code'));b.textContent='Selected'}setTimeout(()=>b.textContent='Copy',1800)};
-const openQ=()=>{const d=location.hash==='#privacy'&&$('#privacy');if(d)d.open=true};addEventListener('hashchange',openQ);$('#pv').addEventListener('click',()=>$('#privacy').open=true);openQ();
+// headline word
+const words=['song','podcast','video'];let wi=0;
+const fit=()=>$$('.rot').forEach(r=>{if(!r.offsetParent)return;const m=el('span',{textContent:words[wi]});m.style.cssText='position:absolute;visibility:hidden';r.append(m);r.style.width=m.getBoundingClientRect().width+'px';m.remove()});
+document.fonts?.ready.then(fit);addEventListener('resize',fit);
+if(!still)setInterval(()=>{if(document.hidden)return;wi=(wi+1)%3;const w=$$('.rot>span');w.forEach(x=>x.className='out');setTimeout(()=>{w.forEach(x=>{x.textContent=words[wi];x.className='in';void x.offsetWidth;x.className=''});fit()},300)},2400);
 
-// the word that changes: song, podcast, video
-const words=['song','podcast','video'],rot=$('.rot'),word=rot.firstElementChild;let wi=0;
-const fit=()=>{const m=word.cloneNode();m.className='';m.textContent=words[wi];m.style.cssText='position:absolute;visibility:hidden';rot.append(m);rot.style.width=m.getBoundingClientRect().width+'px';m.remove()};
-fit();document.fonts?.ready.then(fit);addEventListener('resize',fit);
-if(!still)setInterval(()=>{if(document.hidden)return;wi=(wi+1)%3;word.className='out';setTimeout(()=>{word.textContent=words[wi];fit();word.className='in';void word.offsetWidth;word.className=''},300)},2400);
-
-// lyrics (all made up)
+// the demos
 const songs=[
- {t:'Motorway',l:'English',x:[['Headlights on the motorway'],['Singing every word we know'],['Turn it up and let it play'],["We're not ready to go home"]]},
- {t:'夜明けの街',l:'Japanese',x:[['夜明けの街を走る','yoake no machi wo hashiru','Running through the city at dawn'],['君の声が聞こえる','kimi no koe ga kikoeru','I can hear your voice'],['まだ帰りたくない','mada kaeritakunai',"I don't want to go home yet"],['朝まで歌おう','asa made utaou',"Let's sing until morning"]]},
- {t:'밤의 기차',l:'Korean',x:[['밤의 기차를 타고','bamui gichareul tago','Riding the night train'],['창밖에 별이 보여','changbakke byeori boyeo','Stars outside the window'],['조금만 더 가자','jogeumman deo gaja',"Let's go a little further"],['너와 함께라면','neowa hamkkeramyeon',"As long as I'm with you"]]}];
-const STEP=2.6,modes=['Original','Romaji','English'];let S=0,M=1,pos=0,on=!still,last=0,cur=-1;
-const mark=()=>{const i=Math.min(3,Math.floor(pos/STEP));$('.tl i').style.width=pos/(STEP*4)*100+'%';if(i===cur)return;cur=i;for(const q of ['#ly>li','.aft li'])$$(q).forEach((l,k)=>l.classList.toggle('on',k===i))};
-const draw=()=>{
-  const s=songs[S],more=s.x[0].length>1;
-  $('.songs').replaceChildren(...songs.map((s,i)=>{const b=el('button',{onclick(){S=i;pos=0;draw();$$('.songs button')[i].focus()}},s.t,el('small',{textContent:s.l}));press(b,i===S);return b}));
-  $('#ly').replaceChildren(...s.x.map((x,i)=>{const b=el('button',{onclick(){pos=i*STEP;mark()}},el('b',{textContent:more&&M===1?x[1]:x[0]}));if(more&&M)b.append(el('span',{textContent:M===1?x[0]:x[2]}));return el('li',{},b)}));
-  $('#modes').replaceChildren(...(more?modes:[]).map((m,i)=>{const b=el('button',{className:'chip',textContent:i===1&&S===2?'Romanised':m,onclick(){M=i;draw();$$('#modes button')[i].focus()}});press(b,i===M);return b}));
-  cur=-1;mark();
+ {t:'Motorway',x:[['Headlights on the motorway'],['Singing every word we know'],['Turn it up and let it play'],["We're not ready to go home"]]},
+ {t:'Japanese',m:'Romaji',x:[['夜明けの街を走る','yoake no machi wo hashiru','Running through the city at dawn'],['君の声が聞こえる','kimi no koe ga kikoeru','I can hear your voice'],['まだ帰りたくない','mada kaeritakunai',"I don't want to go home yet"],['朝まで歌おう','asa made utaou',"Let's sing until morning"]]},
+ {t:'Korean',m:'Romanised',x:[['밤의 기차를 타고','bamui gichareul tago','Riding the night train'],['창밖에 별이 보여','changbakke byeori boyeo','Stars outside the window'],['조금만 더 가자','jogeumman deo gaja',"Let's go a little further"],['너와 함께라면','neowa hamkkeramyeon',"As long as I'm with you"]]}];
+const STEP=2.6,ticks=new Set();
+const icon=(b,on)=>{b.innerHTML=on?'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg>':'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5v15l12-7.5z"/></svg>';b.setAttribute('aria-label',on?'Pause':'Play')};
+const lyrics=(root,langs)=>{
+  let S=langs?1:0,M=1,pos=0,on=!still,cur=-1;
+  const ol=el('ol',{className:'ly'}),fill=el('i'),pp=el('button',{className:'play'}),a=el('div',{className:'chips'}),b=el('div',{className:'chips'});b.style.marginTop='8px';
+  const mark=()=>{const i=Math.min(3,Math.floor(pos/STEP));fill.style.width=pos/(STEP*4)*100+'%';if(i!==cur){cur=i;[...ol.children].forEach((l,k)=>l.classList.toggle('on',k===i))}};
+  const chip=(box,names,cur,set)=>box.replaceChildren(...names.map((n,i)=>{const c=el('button',{className:'chip',textContent:n,onclick(){set(i);draw();box.children[i].focus()}});press(c,i===cur);return c}));
+  const draw=()=>{const s=songs[S];
+    if(langs){chip(a,['Japanese','Korean'],S-1,i=>{S=i+1;pos=0});chip(b,['Original',s.m,'English'],M,i=>M=i)}
+    ol.replaceChildren(...s.x.map((x,i)=>{const k=el('button',{onclick(){pos=i*STEP;mark()}},el('b',{textContent:langs&&M===1?x[1]:x[0]}));if(langs&&M)k.append(el('span',{textContent:M===1?x[0]:x[2]}));return el('li',{},k)}));cur=-1;mark()};
+  pp.onclick=()=>{on=!on;icon(pp,on)};icon(pp,on);
+  root.replaceChildren(...(langs?[a,b]:[]),ol,el('div',{className:'bar'},pp,el('div',{className:'tl'},fill)));draw();
+  ticks.add(d=>{if(on&&root.offsetParent){pos=(pos+d)%(STEP*4);mark()}});
 };
-const btn=()=>{$('#pp').innerHTML=on?'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg>':'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5v15l12-7.5z"/></svg>';$('#pp').setAttribute('aria-label',on?'Pause':'Play')};
-$('#pp').onclick=()=>{on=!on;btn()};
-$('.aft ol').replaceChildren(...songs[0].x.map(x=>el('li',{textContent:x[0]})));
-const tick=t=>{const d=Math.min(.1,(t-last)/1000);last=t;if(on&&!document.hidden){pos=(pos+d)%(STEP*4);mark()}requestAnimationFrame(tick)};
-draw();btn();requestAnimationFrame(tick);
+const row=(x,end,n)=>{const a=el('div',{className:'art'});a.style.setProperty('--a',x.c);return el('li',{className:n?'new':''},a,el('div',{},el('b',{textContent:x.t}),el('span',{textContent:x.s})),end)};
+const links=[{k:'A song',u:'youtube.com/watch?v=motorway-live',t:'Motorway (live)',s:'The Late Shift. Synced lyrics and the video',c:'#D9A94E'},{k:'A podcast',u:'youtube.com/watch?v=late-night-talks',t:'Late Night Talks, episode 41',s:'Podcast, added as audio',c:'#6F8FC2'},{k:'A video',u:'youtube.com/watch?v=neon-rain-film',t:'Neon Rain',s:"Kaito. Plays in Spotify's video player",c:'#C4654A'}];
+const paste=root=>{let L=0,have=[{t:'Paper Planes',s:'Hana Sato. Synced lyrics',c:'#8A78B5'}];
+  const ex=el('div',{className:'chips'},...links.map((x,i)=>el('button',{className:'chip',textContent:x.k,onclick(){L=i;pick()}}))),out=el('output'),ul=el('ul',{className:'rows'});
+  const pick=()=>{[...ex.children].forEach((b,i)=>press(b,i===L));out.textContent=links[L].u},list=n=>ul.replaceChildren(...have.map((x,i)=>row(x,'',n&&!i)));
+  root.replaceChildren(ex,el('div',{className:'box'},out,el('button',{className:'btn',textContent:'Add to Spotify',onclick(){have=[links[L],...have.filter(x=>x!==links[L])].slice(0,3);list(1);L=(L+1)%3;pick()}})),ul);pick();list()};
+const trip=[{t:'Motorway',s:'The Late Shift',c:'#D9A94E'},{t:'Golden Hour Exit',s:'Pale Coast',c:'#C4654A'},{t:'Blue Lights',s:'Juno Park',c:'#6F8FC2'},{t:'Service Station',s:'The Late Shift',c:'#7FA68A'}];
+const down=root=>{let v=[100,62,30,0],go=0,wifi=true;const rings=trip.map(()=>el('i',{className:'ring'})),st=el('p',{className:'st'}),dl=el('button',{className:'chip'}),off=el('button',{className:'chip',textContent:'Turn off wifi'});press(off,false);
+  const say=()=>{const n=v.filter(x=>x>=100).length;rings.forEach((r,i)=>{r.style.setProperty('--v',v[i]);r.classList.toggle('ok',v[i]>=100)});st.textContent=!wifi?`No internet. Spotify still plays ${n===4?'all 4 songs':n===1?'1 song':n+' songs'}.`:n===4?'All 4 songs are on your computer. Try turning off the wifi.':go?`Downloading, ${n} of 4 done`:`${n} of 4 done. Press Download to finish it.`;dl.textContent=n===4?'Start again':go?'Downloading':'Download'};
+  dl.onclick=()=>{if(go||!wifi)return;if(v[3]>=100)v=[0,0,0,0];go=setInterval(()=>{if(!wifi)return;let k=0;v=v.map(x=>x<100&&k<3?(k++,Math.min(100,x+4+Math.random()*7)):x);if(v.every(x=>x>=100)){clearInterval(go);go=0}say()},120);say()};
+  off.onclick=()=>{wifi=!wifi;press(off,!wifi);off.textContent=wifi?'Turn off wifi':'Turn on wifi';say()};
+  const a=el('div',{className:'art'});a.style.setProperty('--a','#C4654A');
+  root.replaceChildren(el('div',{className:'pl'},a,el('div',{},el('h3',{textContent:'Road trip'}),el('span',{textContent:'4 songs'})),el('div',{className:'chips'},dl,off)),el('ul',{className:'rows'},...trip.map((x,i)=>row(x,rings[i]))),st);say()};
+const video=root=>{let on=!still,t=0;const p=el('p'),b=el('button',{className:'play'}),v=el('div',{className:'vid'},el('img',{loading:'lazy',src:'road.jpg',alt:'A road through snowy pines at night with streaks of car lights'}),b,p);
+  const set=()=>{icon(b,on);v.classList.toggle('stop',!on)};b.onclick=()=>{on=!on;set()};set();root.replaceChildren(v);p.textContent=songs[0].x[0][0];ticks.add(d=>{if(on&&root.offsetParent){t=(t+d)%(STEP*4);const s=songs[0].x[Math.floor(t/STEP)][0];if(p.textContent!==s)p.textContent=s}})};
+const D={lyrics,romaji:r=>lyrics(r,1),paste,down,video};
+for(const e of $$('[data-d]'))D[e.dataset.d](e);
+let last=0;const loop=t=>{const d=Math.min(.1,(t-last)/1000);last=t;if(!document.hidden)ticks.forEach(f=>f(d));requestAnimationFrame(loop)};requestAnimationFrame(loop);
 
-// paste a link
-const art=c=>{const a=el('div',{className:'art'});a.style.background=c;return a};
-const row=(x,end,n)=>el('li',{className:n?'new':''},art(x.c),el('div',{},el('b',{textContent:x.t}),el('span',{textContent:x.s})),end);
-const links=[
- {k:'A song',u:'youtube.com/watch?v=motorway-live',t:'Motorway (live)',s:'The Late Shift. Synced lyrics and the video',c:'#F2B544'},
- {k:'A podcast',u:'youtube.com/watch?v=late-night-talks',t:'Late Night Talks, episode 41',s:'Podcast, added as audio',c:'#5B8DEF'},
- {k:'A video',u:'youtube.com/watch?v=neon-rain-film',t:'Neon Rain',s:"Kaito. Plays in Spotify's video player",c:'#E4572E'}];
-let L=0,have=[{t:'Paper Planes',s:'Hana Sato. Synced lyrics',c:'#8C6BD8'}];
-const chips=links.map((x,i)=>el('button',{className:'chip',textContent:x.k,onclick(){L=i;pick()}}));$('#ex').append(...chips);
-const pick=()=>{chips.forEach((b,i)=>press(b,i===L));$('.box output').textContent=links[L].u};
-const lib=n=>$('#lib').replaceChildren(...have.map((x,i)=>row(x,'',n&&!i)));
-$('#add').onclick=()=>{have=[links[L],...have.filter(x=>x!==links[L])].slice(0,3);lib(1);L=(L+1)%3;pick()};
-pick();lib();
+// the picture moves down with the page: its top shows first, its bottom at the end
+const box=$('.sky'),sky=$('.sky img');
+const move=()=>{const max=document.documentElement.scrollHeight-innerHeight,p=max>0?Math.min(1,Math.max(0,scrollY/max)):0;
+  box.style.setProperty('--y',-p*(sky.offsetHeight-innerHeight)+'px');
+  const inn=Math.min(1,scrollY/(innerHeight*.7)),out=Math.min(1,(max-scrollY)/(innerHeight*.6));box.style.setProperty('--veil',(.3*Math.min(inn,Math.max(out,.5))).toFixed(3))};
+addEventListener('scroll',move,{passive:true});addEventListener('resize',move);sky.addEventListener('load',move);
 
-// a playlist going offline
-const trip=[{t:'Motorway',s:'The Late Shift',c:'#F2B544'},{t:'Golden Hour Exit',s:'Pale Coast',c:'#E4572E'},{t:'Blue Lights',s:'Juno Park',c:'#5B8DEF'},{t:'Service Station',s:'The Late Shift',c:'#7FB77E'}];
-let v=[0,0,0,0],go=0,wifi=true;
-const rings=trip.map(()=>el('i',{className:'ring'}));$('#pl').append(...trip.map((x,i)=>row(x,rings[i])));
-const say=()=>{const n=v.filter(x=>x>=100).length;rings.forEach((r,i)=>{r.style.setProperty('--v',v[i]);r.classList.toggle('ok',v[i]>=100)});
-  $('#st').textContent=!wifi?(n?`No internet. Spotify still plays ${n===4?'all 4 songs':n===1?'1 song':n+' songs'}.`:'No internet, and nothing downloaded yet.'):n===4?'All 4 songs are on your computer. Try turning off the wifi.':go?`Downloading, ${n} of 4 done`:'Press Download to try it.';
-  $('#dl').textContent=n===4?'Start again':go?'Downloading':'Download'};
-$('#dl').onclick=()=>{if(go||!wifi)return say();if(v[3]>=100)v=[0,0,0,0];go=setInterval(()=>{if(!wifi)return;let k=0;v=v.map(x=>x<100&&k<3?(k++,Math.min(100,x+4+Math.random()*7)):x);if(v.every(x=>x>=100)){clearInterval(go);go=0}say()},120);say()};
-$('#off').onclick=e=>{wifi=!wifi;press(e.currentTarget,!wifi);e.currentTarget.textContent=wifi?'Turn off wifi':'Turn on wifi';say()};
-say();
+fit();move();
 
-$('.cmp input').oninput=e=>$('.cmp').style.setProperty('--x',e.target.value+'%');
+// the download buttons start on the visitor's computer
+const ua=((navigator.userAgentData?.platform||'')+' '+navigator.platform+' '+navigator.userAgent).toLowerCase();
+const phone=/iphone|ipad|android/.test(ua)||(/mac/.test(ua)&&navigator.maxTouchPoints>1),mine=phone?'':/mac/.test(ua)?'mac':/win/.test(ua)?'win':'';
+if(mine){const get=$$('#d-get .act a'),a=get[mine==='mac'?0:1],b=get[mine==='mac'?1:0];
+  a.className='btn';b.className='btn q';a.after(b);$$('[data-dl]').forEach(l=>l.href=a.href);$('[data-long]').textContent=a.textContent;$('.os [data-os='+mine+']').click()}
+const openQ=()=>{if(location.hash==='#privacy')$('#privacy').open=true};addEventListener('hashchange',openQ);$('#pv').addEventListener('click',()=>$('#privacy').open=true);openQ();
 }
 </script>
 </body>
