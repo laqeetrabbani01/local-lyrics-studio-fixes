@@ -22,14 +22,9 @@ log (p & ": " & (name of every button of w as text) & " | " & (value of every st
 end repeat
 end if
 end repeat' 2>&1 | head; }
-open "/Applications/Spotify.app"; sleep 15; pkill -x Spotify; sleep 2
-for m in write ask; do
-  mk $m; echo "== $m"; open "/Applications/Probe $m.app" --args $m $m; sleep 7
-  screencapture -x /tmp/probe/$m-1.png; windows; rows; sleep 8; screencapture -x /tmp/probe/$m-2.png; cat /tmp/probe/$m.txt
-  pkill -x UserNotificationCenter; sleep 1
-done
-echo "== allowed while it runs"
-for m in write ask; do sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, flags) VALUES ('kTCCServiceSystemPolicyAppBundles','app.probe.$m',0,2,4,1,0);"; done
-sleep 8; cat /tmp/probe/write.txt; echo --; cat /tmp/probe/ask.txt
-echo "== started again"; pkill -x Probe; sleep 1; for m in write ask; do open "/Applications/Probe $m.app" --args $m $m-again; done; sleep 16; cat /tmp/probe/*-again.txt
-open "x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles"; sleep 8; screencapture -x /tmp/probe/settings.png
+shot() { screencapture -x /tmp/probe/$1.png; sips -s format jpeg -s formatOptions 45 -Z 1100 /tmp/probe/$1.png --out /tmp/probe/$1.jpg >/dev/null; echo "IMG $1 $(base64 -i /tmp/probe/$1.jpg | tr -d '\n')"; }
+mk ask; open "/Applications/Probe ask.app" --args ask ask; sleep 1; shot a1; sleep 2; shot a2; windows; rows; cat /tmp/probe/ask.txt
+log show --last 1m --predicate 'process == "tccd" AND eventMessage CONTAINS "AppBundles"' --style compact | cut -c1-400 | tail -25
+pkill -x Probe; sleep 1
+open "x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles"; sleep 9; shot settings
+osascript -e 'tell application "System Events" to tell process "System Settings" to get {position, size, name} of every window' 2>&1
