@@ -41,4 +41,4 @@ jobs:
           ls app/web | head -3
       - run: cd app && node test/applemusic-window.cjs
 
-# run 6
+# run 7
