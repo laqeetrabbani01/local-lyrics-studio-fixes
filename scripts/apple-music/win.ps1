@@ -19,13 +19,32 @@ function Tree($e,$d=0){ if($d -gt 14){return}; $w=[Windows.Automation.TreeWalker
 $ids=(Get-Process AppleMusic -ea 0).Id
 $wins=[Windows.Automation.AutomationElement]::RootElement.FindAll('Children',[Windows.Automation.Condition]::TrueCondition)|?{$ids -contains $_.Current.ProcessId}
 foreach($w in $wins){ "WINDOW $($w.Current.Name)"; Tree $w | Select -First 150 }
-# try opening a file with it, as a double click would
-Start-Process "shell:AppsFolder\$($app.AppID)" -ArgumentList '"C:\Users\Public\Music\Song 1.mp3"' ; Start-Sleep 8; Shot opened
+
+Add-Type -AssemblyName System.Windows.Forms
+$A=[Windows.Automation.AutomationElement]; $root=$A::RootElement
+function Wins { $ids=(Get-Process AppleMusic -ea 0).Id; $root.FindAll('Children',[Windows.Automation.Condition]::TrueCondition)|?{$ids -contains $_.Current.ProcessId} }
+function Find($name,$prop=$A::NameProperty){ foreach($w in Wins){ $e=$w.FindFirst('Descendants',(New-Object Windows.Automation.PropertyCondition $prop,$name)); if($e){return $e} } }
+function Press($e){ if(!$e){'  (not there)';return}; $p=$null; if($e.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$p)){$p.Invoke();"pressed $($e.Current.Name)"} elseif($e.TryGetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern,[ref]$p)){$p.Expand();"opened $($e.Current.Name)"} else {"no way to press $($e.Current.Name)"; $e.GetSupportedPatterns()|%{$_.ProgrammaticName}} }
+function Dump($n,$max=170){ "=== $n"; foreach($w in Wins){ "WINDOW $($w.Current.Name) $($w.Current.ClassName)"; Tree $w | Select -First $max } }
+# (a throwaway test machine: the app's licence is agreed to there, as anyone installing it does)
+Press (Find 'Agree'); Start-Sleep 12; Dump 'after agree'; Shot agreed
+foreach($n in 'Not Now','Continue','Skip','Start Listening','Close','Got It'){ $e=Find $n; if($e){ Press $e; Start-Sleep 3 } }
+Dump 'main'; Shot main
+'--- open a file with it'
+(Get-AppxPackage *AppleMusic*|Get-AppxPackageManifest).Package.Applications.Application.Extensions.Extension|%{ $_.Category; $_.FileTypeAssociation.SupportedFileTypes.FileType -join ' '; $_.Protocol.Name; $_.AppExecutionAlias.ExecutionAlias.Alias }
+$code='[ComImport,Guid("2e941141-7f97-4756-ba1d-9decde894a3d"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IAAM { int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string id,[MarshalAs(UnmanagedType.LPWStr)] string a,int o,out uint pid); int ActivateForFile([MarshalAs(UnmanagedType.LPWStr)] string id,[MarshalAs(UnmanagedType.Interface)] IShellItemArray items,[MarshalAs(UnmanagedType.LPWStr)] string verb,out uint pid);} [ComImport,Guid("b63ea76d-1f85-456f-a19c-48159efa858b"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] public interface IShellItemArray {} [ComImport,Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")] class AAM {} public static class Act { [DllImport("shell32.dll",CharSet=CharSet.Unicode,PreserveSig=false)] static extern void SHCreateItemFromParsingName(string p,IntPtr b,[In,MarshalAs(UnmanagedType.LPStruct)] Guid g,[MarshalAs(UnmanagedType.Interface)] out object o); [DllImport("shell32.dll",PreserveSig=false)] static extern void SHCreateShellItemArrayFromShellItem([MarshalAs(UnmanagedType.Interface)] object i,[In,MarshalAs(UnmanagedType.LPStruct)] Guid g,[MarshalAs(UnmanagedType.Interface)] out IShellItemArray a); public static string Open(string id,string f){ object o; SHCreateItemFromParsingName(f,IntPtr.Zero,new Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe"),out o); IShellItemArray a; SHCreateShellItemArrayFromShellItem(o,new Guid("b63ea76d-1f85-456f-a19c-48159efa858b"),out a); uint pid; int hr=((IAAM)new AAM()).ActivateForFile(id,a,null,out pid); return hr.ToString("x")+" "+pid; } }'
+Add-Type -TypeDefinition "using System; using System.Runtime.InteropServices; $code"
+try{ [Act]::Open($app.AppID,'C:\Users\Public\Music\Song 1.mp3') }catch{"$_"}
+Start-Sleep 10; Dump 'after opening a file' 230; Shot opened
+function Media {
 $null=[Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager,Windows.Media.Control,ContentType=WindowsRuntime]
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 $asTask=([System.WindowsRuntimeSystemExtensions].GetMethods()|?{$_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'})[0]
 function Await($op,$t){ $k=$asTask.MakeGenericMethod($t).Invoke($null,@($op)); $null=$k.Wait(3000); $k.Result }
 $m=Await ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager]::RequestAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager])
-"sessions: $($m.GetSessions().Count)"
-foreach($s in $m.GetSessions()){ $s.SourceAppUserModelId; $x=Await ($s.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties]); $x|fl *; $s.GetTimelineProperties()|fl *; $s.GetPlaybackInfo()|fl *; $s.GetPlaybackInfo().Controls|fl * }
+$ss=@($m.GetSessions()); "sessions: $($ss.Count)"
+foreach($s in $ss){ $s.SourceAppUserModelId; $x=Await ($s.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties]); $x|fl *; $s.GetTimelineProperties()|fl *; $s.GetPlaybackInfo()|fl *; $s.GetPlaybackInfo().Controls|fl * } }
+Media; Start-Sleep 3; Media
+$sl=Find 'LCDScrubber' ($A::AutomationIdProperty); if($sl){ $r=$sl.GetCurrentPattern([Windows.Automation.RangeValuePattern]::Pattern); 1..5|%{ "slider $($r.Current.Value) of $($r.Current.Maximum)"; Start-Sleep -m 700 }; $r.SetValue($r.Current.Maximum/2); Start-Sleep 1; "after set: $($r.Current.Value)" }
+Press (Find 'Sidebar Actions'); Start-Sleep 2; Dump 'sidebar menu'; Shot menu
 Get-ChildItem "$env:USERPROFILE\Music" -Recurse | Select -First 40 FullName

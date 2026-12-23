@@ -1,0 +1,20 @@
+# What Apple's Music app lets other apps read and do, on a clean Mac and Windows (a test song made here, no account).
+name: Apple Music probe (Windows)
+on:
+  push:
+    branches: [apple-music]
+    paths: ['scripts/apple-music/*.ps1']
+permissions:
+  contents: read
+concurrency:
+  group: apple-probe-win
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/apple-music/win.ps1
+        shell: cmd
