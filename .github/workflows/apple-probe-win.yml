@@ -20,4 +20,4 @@ jobs:
       - run: powershell -NoProfile -ExecutionPolicy Bypass -File app/test/apple/win.ps1
         shell: cmd
 
-# run 7
+# run 8
