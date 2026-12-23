@@ -80,6 +80,7 @@ jobs:
           node node_modules/electron/install.js
           npx playwright install chromium
       - name: Server tests
+        timeout-minutes: 25 # (once on a Mac a test file never ended, and the job stood still till its limit)
         if: ${{ !inputs.only }}
         working-directory: app
         run: npm test
