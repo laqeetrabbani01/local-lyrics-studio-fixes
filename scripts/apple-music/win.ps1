@@ -1,6 +1,8 @@
 $ErrorActionPreference='Continue'
 function Shot($n){ try{ Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bm=New-Object Drawing.Bitmap $b.Width,$b.Height; $g=[Drawing.Graphics]::FromImage($bm); $g.CopyFromScreen(0,0,0,0,$bm.Size); $s=New-Object IO.MemoryStream; $e=[Drawing.Imaging.ImageCodecInfo]::GetImageEncoders()|?{$_.MimeType -eq 'image/jpeg'}; $p=New-Object Drawing.Imaging.EncoderParameters 1; $p.Param[0]=New-Object Drawing.Imaging.EncoderParameter ([Drawing.Imaging.Encoder]::Quality),([long]45); $bm.Save($s,$e,$p); "IMG $n "+[Convert]::ToBase64String($s.ToArray()) }catch{"shot failed: $_"} }
 [Environment]::OSVersion.Version.ToString(); $PSVersionTable.PSVersion.ToString()
+# a sound card (these machines have none, and nothing plays without one)
+try{ Start-Service audiosrv; Invoke-WebRequest https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack43.zip -OutFile C:\vb.zip -UseBasicParsing; Expand-Archive C:\vb.zip C:\vb; $cat=(Get-AuthenticodeSignature C:\vb\*win10.cat).SignerCertificate; if(!$cat){$cat=(Get-AuthenticodeSignature (Get-ChildItem C:\vb\*.cat|Select -First 1).FullName).SignerCertificate}; $st=New-Object Security.Cryptography.X509Certificates.X509Store 'TrustedPublisher','LocalMachine'; $st.Open('ReadWrite'); $st.Add($cat); $st.Close(); $x=Start-Process C:\vb\VBCABLE_Setup_x64.exe -ArgumentList '-i','-h' -PassThru; $null=$x.WaitForExit(40000); Start-Sleep 5; Get-CimInstance Win32_SoundDevice|fl Name,Status }catch{"sound: $_"}
 "session: $((Get-Process -Id $PID).SessionId)"
 winget --version
 winget install --id 9PFHDD62MXS1 --source msstore --accept-package-agreements --accept-source-agreements --disable-interactivity 2>&1 | Select -Last 15
@@ -28,13 +30,12 @@ function Press($e){ if(!$e){'  (not there)';return}; $p=$null; if($e.TryGetCurre
 function Dump($n,$max=170){ "=== $n"; foreach($w in Wins){ "WINDOW $($w.Current.Name) $($w.Current.ClassName)"; Tree $w | Select -First $max } }
 # (a throwaway test machine: the app's licence is agreed to there, as anyone installing it does)
 Press (Find 'Agree'); Start-Sleep 12; Dump 'after agree'; Shot agreed
-foreach($n in 'Not Now','Continue','Skip','Start Listening','Close','Got It'){ $e=Find $n; if($e){ Press $e; Start-Sleep 3 } }
+foreach($n in 'Not Now','Continue','Skip','Start Listening','Got It'){ $e=Find $n; if($e){ Press $e; Start-Sleep 3 } }
 Dump 'main'; Shot main
 '--- open a file with it'
-(Get-AppxPackage *AppleMusic*|Get-AppxPackageManifest).Package.Applications.Application.Extensions.Extension|%{ $_.Category; $_.FileTypeAssociation.SupportedFileTypes.FileType -join ' '; $_.Protocol.Name; $_.AppExecutionAlias.ExecutionAlias.Alias }
-$code='[ComImport,Guid("2e941141-7f97-4756-ba1d-9decde894a3d"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IAAM { int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string id,[MarshalAs(UnmanagedType.LPWStr)] string a,int o,out uint pid); int ActivateForFile([MarshalAs(UnmanagedType.LPWStr)] string id,[MarshalAs(UnmanagedType.Interface)] IShellItemArray items,[MarshalAs(UnmanagedType.LPWStr)] string verb,out uint pid);} [ComImport,Guid("b63ea76d-1f85-456f-a19c-48159efa858b"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] public interface IShellItemArray {} [ComImport,Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")] class AAM {} public static class Act { [DllImport("shell32.dll",CharSet=CharSet.Unicode,PreserveSig=false)] static extern void SHCreateItemFromParsingName(string p,IntPtr b,[In,MarshalAs(UnmanagedType.LPStruct)] Guid g,[MarshalAs(UnmanagedType.Interface)] out object o); [DllImport("shell32.dll",PreserveSig=false)] static extern void SHCreateShellItemArrayFromShellItem([MarshalAs(UnmanagedType.Interface)] object i,[In,MarshalAs(UnmanagedType.LPStruct)] Guid g,[MarshalAs(UnmanagedType.Interface)] out IShellItemArray a); public static string Open(string id,string f){ object o; SHCreateItemFromParsingName(f,IntPtr.Zero,new Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe"),out o); IShellItemArray a; SHCreateShellItemArrayFromShellItem(o,new Guid("b63ea76d-1f85-456f-a19c-48159efa858b"),out a); uint pid; int hr=((IAAM)new AAM()).ActivateForFile(id,a,null,out pid); return hr.ToString("x")+" "+pid; } }'
-Add-Type -TypeDefinition "using System; using System.Runtime.InteropServices; $code"
-try{ [Act]::Open($app.AppID,'C:\Users\Public\Music\Song 1.mp3') }catch{"$_"}
+(Get-AppxPackage *AppleMusic*|Get-AppxPackageManifest).Package.Applications.Application|%{ "$($_.Id) $($_.Executable)" }
+Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WindowsApps\Apple*"|%{$_.FullName}
+Start-Process "$env:LOCALAPPDATA\Microsoft\WindowsApps\AppleMusic.exe" -ArgumentList '"C:\Users\Public\Music\Song 1.mp3"'
 Start-Sleep 10; Dump 'after opening a file' 230; Shot opened
 function Media {
 $null=[Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager,Windows.Media.Control,ContentType=WindowsRuntime]
@@ -46,5 +47,16 @@ $ss=@($m.GetSessions()); "sessions: $($ss.Count)"
 foreach($s in $ss){ $s.SourceAppUserModelId; $x=Await ($s.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties]); $x|fl *; $s.GetTimelineProperties()|fl *; $s.GetPlaybackInfo()|fl *; $s.GetPlaybackInfo().Controls|fl * } }
 Media; Start-Sleep 3; Media
 $sl=Find 'LCDScrubber' ($A::AutomationIdProperty); if($sl){ $r=$sl.GetCurrentPattern([Windows.Automation.RangeValuePattern]::Pattern); 1..5|%{ "slider $($r.Current.Value) of $($r.Current.Maximum)"; Start-Sleep -m 700 }; $r.SetValue($r.Current.Maximum/2); Start-Sleep 1; "after set: $($r.Current.Value)" }
-Press (Find 'Sidebar Actions'); Start-Sleep 2; Dump 'sidebar menu'; Shot menu
+Press (Find 'Open Navigation'); Start-Sleep 2; Press (Find 'Sidebar Actions'); Start-Sleep 2; Dump 'sidebar menu'; Shot menu
+
+'--- the helper'
+$h="$PWD\app-src\app\server\assets\apple-music-win.ps1"
+$i=New-Object Diagnostics.ProcessStartInfo 'powershell.exe',"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$h`""; $i.UseShellExecute=$false; $i.RedirectStandardInput=$true; $i.RedirectStandardOutput=$true; $i.RedirectStandardError=$true
+$hp=[Diagnostics.Process]::Start($i)
+$ln=$hp.StandardOutput.ReadLineAsync()
+function Hear($s){ $end=(Get-Date).AddSeconds($s); while((Get-Date) -lt $end){ if($script:ln.Wait(200)){ $l=$script:ln.Result; if($null -eq $l){'(ended)';return}; $l.Substring(0,[Math]::Min(500,$l.Length)); $script:ln=$hp.StandardOutput.ReadLineAsync() } } }
+Hear 6
+foreach($c in '{"n":1,"do":"watch","on":true}','{"n":2,"do":"seek","ms":40000}','{"n":3,"do":"pause"}','{"n":4,"do":"play"}','{"n":5,"do":"art","file":"C:\\art.bin"}','{"n":6,"do":"next"}','{"n":7,"do":"previous"}'){ "> $c"; $hp.StandardInput.WriteLine($c); Hear 3 }
+"helper memory: $([int]($hp.WorkingSet64/1MB)) MB, cpu $($hp.TotalProcessorTime)"
+$hp.StandardInput.Close(); if(!$hp.WaitForExit(5000)){'still there'}; $hp.StandardError.ReadToEnd()
 Get-ChildItem "$env:USERPROFILE\Music" -Recurse | Select -First 40 FullName

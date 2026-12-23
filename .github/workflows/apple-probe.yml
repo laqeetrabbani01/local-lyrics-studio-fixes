@@ -20,4 +20,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
+      - uses: actions/checkout@v4
+        with:
+          repository: laqeetrabbani01/local-lyrics-studio
+          ref: apple-music
+          token: ${{ secrets.SOURCE_TOKEN }}
+          persist-credentials: false
+          path: app-src
       - run: bash scripts/apple-music/mac.sh
