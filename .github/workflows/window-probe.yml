@@ -18,7 +18,7 @@ jobs:
       run:
         shell: bash
     env:
-      LLS_E2E_ONLY: 'switched on|pause, play|moved in'
+      LLS_E2E_ONLY: ''
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,4 +41,4 @@ jobs:
           ls app/web | head -3
       - run: cd app && node test/applemusic-window.cjs
 
-# run 5
+# run 6
