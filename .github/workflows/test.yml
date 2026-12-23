@@ -27,7 +27,7 @@ jobs:
       matrix:
         os: [windows-latest, macos-15, ubuntu-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 55
     defaults:
       run:
         shell: bash
@@ -86,6 +86,7 @@ jobs:
           node test/addon-intl.test.cjs
           node test/addon-ui.test.cjs
           if [ -f test/player-core.test.cjs ]; then node test/player-core.test.cjs; fi
+          if [ -f test/deezer.test.cjs ]; then node test/deezer.test.cjs; fi
       - name: The real desktop app, driven like a person
         if: success() || failure()
         working-directory: app
@@ -93,6 +94,12 @@ jobs:
           SHOTS: ${{ runner.temp }}/shots
         run: |
           if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a node test/e2e-electron.cjs; else node test/e2e-electron.cjs; fi
+      - name: Apple Music's lyrics window
+        if: success() || failure()
+        working-directory: app
+        run: |
+          if [ ! -f test/applemusic-window.cjs ]; then exit 0; fi
+          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a node test/applemusic-window.cjs; else node test/applemusic-window.cjs; fi
       - name: Screenshots
         if: always()
         uses: actions/upload-artifact@v4
