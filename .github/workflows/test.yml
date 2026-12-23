@@ -19,10 +19,14 @@ on:
         description: "Machines, as a JSON list (macos-15-intel is often free when macos-15 isn't)"
         required: false
         default: '["windows-latest", "macos-15", "ubuntu-latest"]'
+      only:
+        description: "Only these steps of the desktop app's test (a regex), and nothing else"
+        required: false
+        default: ""
 permissions:
   contents: read
 concurrency:
-  group: test-${{ inputs.ref }}
+  group: test-${{ inputs.ref }}-${{ inputs.only }}
   cancel-in-progress: true
 jobs:
   test:
@@ -76,14 +80,15 @@ jobs:
           node node_modules/electron/install.js
           npx playwright install chromium
       - name: Server tests
+        if: ${{ !inputs.only }}
         working-directory: app
         run: npm test
       - name: Updater tests
-        if: success() || failure()
+        if: (success() || failure()) && !inputs.only
         working-directory: app
         run: node --test test/updater.test.mjs
       - name: Spotify add-on in a real browser
-        if: success() || failure()
+        if: (success() || failure()) && !inputs.only
         working-directory: app
         run: |
           node test/addon-menu.test.cjs
@@ -99,10 +104,11 @@ jobs:
         working-directory: app
         env:
           SHOTS: ${{ runner.temp }}/shots
+          LLS_E2E_ONLY: ${{ inputs.only }}
         run: |
           if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a node test/e2e-electron.cjs; else node test/e2e-electron.cjs; fi
       - name: Apple Music's lyrics window
-        if: success() || failure()
+        if: (success() || failure()) && !inputs.only
         working-directory: app
         run: |
           if [ ! -f test/applemusic-window.cjs ]; then exit 0; fi
