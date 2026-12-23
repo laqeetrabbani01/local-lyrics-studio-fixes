@@ -1,27 +1,23 @@
-# What Apple's Music app lets other apps read and do, on a clean Mac and Windows (a test song made here, no account).
-name: Apple Music probe (Windows)
+# Player check (Windows): see app/test/apple in the private repo.
+name: Player check (Windows)
 on:
   push:
     branches: [apple-music]
-    paths: ['scripts/apple-music/*.ps1']
+    paths: ['.github/workflows/apple-probe-win.yml']
 permissions:
   contents: read
-concurrency:
-  group: apple-probe-win
-  cancel-in-progress: true
 jobs:
-  windows:
+  run:
     runs-on: windows-2025
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-        with: { persist-credentials: false }
       - uses: actions/checkout@v4
         with:
           repository: laqeetrabbani01/local-lyrics-studio
           ref: apple-music
           token: ${{ secrets.SOURCE_TOKEN }}
           persist-credentials: false
-          path: app-src
-      - run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/apple-music/win.ps1
+      - run: powershell -NoProfile -ExecutionPolicy Bypass -File app/test/apple/win.ps1
         shell: cmd
+
+# run 1
