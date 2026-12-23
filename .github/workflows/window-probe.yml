@@ -1,0 +1,40 @@
+# Player check: the lyrics window's own test, on real screens.
+name: Player check (window)
+on:
+  push:
+    branches: [apple-music]
+    paths: ['.github/workflows/window-probe.yml']
+permissions:
+  contents: read
+jobs:
+  run:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    env:
+      LLS_E2E_ONLY: 'switched on|library: its|Other players'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: laqeetrabbani01/local-lyrics-studio
+          ref: am-window-probe
+          token: ${{ secrets.SOURCE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          (cd frontend && npm ci && npm run build) >/dev/null 2>&1 &
+          (if [ "$RUNNER_OS" = "Windows" ]; then choco install ffmpeg -y --no-progress; else brew install ffmpeg; fi) >/dev/null 2>&1 &
+          (cd app && npm ci --force && npm install --no-save --force playwright@1.49.1 && node node_modules/electron/install.js) >/dev/null 2>&1 &
+          wait
+          ls app/web | head -3
+      - run: cd app && node test/applemusic-window.cjs
+
+# run 1
