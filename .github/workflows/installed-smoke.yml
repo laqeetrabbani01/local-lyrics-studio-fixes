@@ -161,6 +161,28 @@ jobs:
           # (a Mac app quits normally and says so in its log; Windows' tray app is ended like an installer does)
           [ "$RUNNER_OS" = macOS ] && node "$S/smoke.mjs" log --label quit --from-version "$VERSION" --expect-quit true || true
 
+      - name: Closed, Spotify's add-on can open it (from 2.10.85)
+        env:
+          SMOKE_PHASE: restart
+        run: |
+          [ "$(printf '%s\n' 2.10.85 "$VERSION" | sort -V | head -1)" = 2.10.85 ] || { echo "not in $VERSION"; exit 0; }
+          HOMEDIR="$HOME/.local-lyrics-studio"; T=$(tr -d '\r\n' < "$HOMEDIR/bridge-token")
+          up() { curl -s -o /dev/null --max-time 3 http://127.0.0.1:8765/api/health; }
+          if up; then echo "::error::it was still running"; exit 1; fi
+          if [ "$RUNNER_OS" = Windows ]; then
+            # (ended by force above; a normal quit leaves this waiting, started here the same way)
+            EXE=$(cygpath -u "$LOCALAPPDATA")/Programs/Local\ Lyrics/Local\ Lyrics.exe
+            W=$(cygpath -w "$(dirname "$EXE")")
+            ELECTRON_RUN_AS_NODE=1 "$EXE" "$W\\resources\\app.asar\\starter.cjs" "$(cygpath -w "$HOMEDIR")" 47865 "$(cygpath -w "$EXE")" --hidden > /dev/null 2>&1 &
+            sleep 4
+          fi
+          [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "http://127.0.0.1:47865/start?t=wrong")" = 403 ] || { echo "::error::a wrong secret wasn't refused"; exit 1; }
+          curl -s -o /dev/null -w 'asked: %{http_code}\n' --max-time 15 "http://127.0.0.1:47865/start?t=$T"
+          for i in $(seq 40); do up && { echo "open after about $((i * 2)) s"; break; }; sleep 2; done
+          up || { echo "::error::it didn't open"; exit 1; }
+          sleep 5
+          bash "$S/app.sh" quit "opened from Spotify"
+
       - name: Start it again, everything still there
         env:
           SMOKE_PHASE: restart
