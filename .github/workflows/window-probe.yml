@@ -18,7 +18,7 @@ jobs:
       run:
         shell: bash
     env:
-      LLS_E2E_ONLY: 'switched on|library: its|Other players'
+      LLS_E2E_ONLY: 'switched on|library: its|moved in the|pause, play|Other players'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,7 +29,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - run: |
+          pip install -q mutagen pillow
           (cd frontend && npm ci && npm run build) >/dev/null 2>&1 &
           (if [ "$RUNNER_OS" = "Windows" ]; then choco install ffmpeg -y --no-progress; else brew install ffmpeg; fi) >/dev/null 2>&1 &
           (cd app && npm ci --force && npm install --no-save --force playwright@1.49.1 && node node_modules/electron/install.js) >/dev/null 2>&1 &
@@ -37,4 +41,4 @@ jobs:
           ls app/web | head -3
       - run: cd app && node test/applemusic-window.cjs
 
-# run 1
+# run 2
