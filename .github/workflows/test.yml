@@ -56,7 +56,11 @@ jobs:
         run: |
           pip install mutagen pillow
           if [ "$RUNNER_OS" = "Windows" ]; then choco install ffmpeg -y --no-progress >/dev/null; fi
-          if [ "$RUNNER_OS" = "macOS" ]; then brew install ffmpeg >/dev/null; fi
+          # (Homebrew builds it from source on an Intel Mac: an hour)
+          if [ "$RUNNER_OS-$RUNNER_ARCH" = "macOS-X64" ]; then
+            pip install imageio-ffmpeg && mkdir -p "$RUNNER_TEMP/ff" && cp "$(python -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')" "$RUNNER_TEMP/ff/ffmpeg"
+            echo "$RUNNER_TEMP/ff" >> "$GITHUB_PATH"; export PATH="$RUNNER_TEMP/ff:$PATH"
+          elif [ "$RUNNER_OS" = "macOS" ]; then brew install ffmpeg >/dev/null; fi
           if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get update -q && sudo apt-get install -y -q ffmpeg xvfb >/dev/null; fi
           ffmpeg -version | head -1
       - name: Build the window
