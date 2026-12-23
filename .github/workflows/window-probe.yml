@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest]
+        os: [macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     defaults:
@@ -35,10 +35,11 @@ jobs:
       - run: |
           pip install -q mutagen pillow
           (cd frontend && npm ci && npm run build) >/dev/null 2>&1 &
-          (if [ "$RUNNER_OS" = "Windows" ]; then choco install ffmpeg -y --no-progress; else brew install ffmpeg; fi) >/dev/null 2>&1 &
+          (if [ "$RUNNER_OS" = "Windows" ]; then choco install ffmpeg -y --no-progress; else mkdir -p "$RUNNER_TEMP/ff" && cd "$RUNNER_TEMP/ff" && npm init -y && npm i ffmpeg-static ffprobe-static && mkdir bin && cp node_modules/ffmpeg-static/ffmpeg "node_modules/ffprobe-static/bin/darwin/$(node -p process.arch)/ffprobe" bin/ && chmod +x bin/* && echo "$RUNNER_TEMP/ff/bin" >> "$GITHUB_PATH"; fi) >/dev/null 2>&1 &
           (cd app && npm ci --force && npm install --no-save --force playwright@1.49.1 && node node_modules/electron/install.js) >/dev/null 2>&1 &
           wait
           ls app/web | head -3
+      - run: ffmpeg -version | head -1
       - run: cd app && node test/applemusic-window.cjs
 
-# run 7
+# run 8
