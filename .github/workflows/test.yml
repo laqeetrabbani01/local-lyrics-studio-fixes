@@ -20,7 +20,7 @@ on:
         required: false
         default: '["windows-latest", "macos-15", "ubuntu-latest"]'
       only:
-        description: "Only these steps of the desktop app's test (a regex), and nothing else"
+        description: "Only these steps of the desktop app's test (a regex), and nothing else; add-on: only the Spotify add-on's tests"
         required: false
         default: ""
 permissions:
@@ -89,19 +89,17 @@ jobs:
         working-directory: app
         run: node --test test/updater.test.mjs
       - name: Spotify add-on in a real browser
-        if: (success() || failure()) && !inputs.only
+        if: (success() || failure()) && (!inputs.only || inputs.only == 'add-on')
         working-directory: app
-        run: |
-          node test/addon-menu.test.cjs
-          node test/addon-fixes.test.cjs
-          node test/addon-drive.test.cjs
-          node test/addon-encore.test.cjs
-          node test/addon-lyricsview.test.cjs
-          node test/addon-intl.test.cjs
-          node test/addon-ui.test.cjs
-          if [ -f test/player-core.test.cjs ]; then node test/player-core.test.cjs; fi
+        run: | # (all of them, also after one failed)
+          bad=0
+          for t in addon-menu addon-fixes addon-drive addon-encore addon-lyricsview addon-intl addon-ui player-core; do
+            [ -f test/$t.test.cjs ] || continue
+            node test/$t.test.cjs || { echo "::error::$t failed"; bad=1; }
+          done
+          exit $bad
       - name: The real desktop app, driven like a person
-        if: success() || failure()
+        if: (success() || failure()) && inputs.only != 'add-on'
         working-directory: app
         env:
           SHOTS: ${{ runner.temp }}/shots
