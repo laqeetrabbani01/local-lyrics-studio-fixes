@@ -24,6 +24,10 @@ on:
         description: "Branch of the app's source to build"
         required: true
         default: main
+      mac_os:
+        description: "Mac to build on when macos-15 is busy, e.g. macos-15-intel (the app is for Apple chips either way)"
+        required: false
+        default: ""
 permissions:
   contents: read
 concurrency:
@@ -33,7 +37,7 @@ env:
   SOURCE: laqeetrabbani01/local-lyrics-studio
 jobs:
   mac:
-    runs-on: ${{ vars.MAC_RUNNER || 'macos-15' }}
+    runs-on: ${{ inputs.mac_os || vars.MAC_RUNNER || 'macos-15' }}
     timeout-minutes: 30
     outputs:
       tag: ${{ steps.sum.outputs.tag }}
