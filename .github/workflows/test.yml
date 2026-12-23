@@ -85,6 +85,7 @@ jobs:
           node test/addon-lyricsview.test.cjs
           node test/addon-intl.test.cjs
           node test/addon-ui.test.cjs
+          if [ -f test/player-core.test.cjs ]; then node test/player-core.test.cjs; fi
       - name: The real desktop app, driven like a person
         if: success() || failure()
         working-directory: app
