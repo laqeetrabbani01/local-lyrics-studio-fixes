@@ -17,7 +17,7 @@ jobs:
       run:
         shell: bash
     steps:
-      # run 4 (full screen)
+      # run 5 (everything)
       - uses: actions/checkout@v4
         with:
           repository: laqeetrabbani01/local-lyrics-studio
@@ -55,7 +55,6 @@ jobs:
         timeout-minutes: 12
         env:
           LLS_SHOTS: ${{ runner.temp }}/shots
-          LLS_ONLY: "your music video"
         run: |
           mkdir -p "$LLS_SHOTS"
           node test/deezer-real.cjs
