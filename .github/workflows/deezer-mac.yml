@@ -1,0 +1,66 @@
+# Local Lyrics in the real Deezer app on a Mac, signed out (a pretend account answers for Deezer's servers). The code
+# comes from the private source repo with SOURCE_TOKEN, as in test.yml. Logs and pictures here are public; the code isn't.
+name: Deezer on a Mac
+on:
+  push:
+    branches: [deezer-mac]
+permissions:
+  contents: read
+concurrency:
+  group: deezer-mac
+  cancel-in-progress: true
+jobs:
+  deezer:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # run 1 (Deezer for Mac is an Intel app, on every Mac)
+      - uses: actions/checkout@v4
+        with:
+          repository: laqeetrabbani01/local-lyrics-studio
+          ref: players-core
+          token: ${{ secrets.SOURCE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tools the test uses
+        run: |
+          pip install -q mutagen pillow
+          pip install -q imageio-ffmpeg && mkdir -p "$RUNNER_TEMP/ff" && cp "$(python -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')" "$RUNNER_TEMP/ff/ffmpeg"
+          echo "$RUNNER_TEMP/ff" >> "$GITHUB_PATH"
+      - name: Install the app's parts
+        working-directory: app
+        run: |
+          npm ci --force --no-audit --no-fund
+          npm install --no-save --force --no-audit --no-fund playwright@1.49.1
+      - name: Install Deezer
+        run: |
+          curl -fsSL -A "Mozilla/5.0" -o "$RUNNER_TEMP/deezer.dmg" "https://www.deezer.com/desktop/download/artifact-darwin-x64-8.0.10"
+          echo "ce9e1196eaa30d904ae71e327a3b107a5a222cf27d3728bdd994317e89d49fdf  $RUNNER_TEMP/deezer.dmg" | shasum -a 256 -c -
+          mkdir "$RUNNER_TEMP/dmg" && yes | hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" "$RUNNER_TEMP/deezer.dmg" >/dev/null
+          ditto "$RUNNER_TEMP/dmg/Deezer.app" /Applications/Deezer.app
+          hdiutil detach "$RUNNER_TEMP/dmg" >/dev/null
+          codesign -dv /Applications/Deezer.app 2>&1 | grep -E "Identifier|Team"
+      - name: Every feature in the real Deezer
+        working-directory: app
+        timeout-minutes: 12
+        env:
+          LLS_SHOTS: ${{ runner.temp }}/shots
+        run: |
+          mkdir -p "$LLS_SHOTS"
+          node test/deezer-real.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures
+          path: ${{ runner.temp }}/shots
+          retention-days: 3
