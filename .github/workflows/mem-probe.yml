@@ -11,23 +11,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel, macos-15]
-        ref: ["29636b9", "less-ram-2"]
+        os: [macos-15]
+        ref: ["audit-2.10-next", "less-ram-2"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with: { repository: laqeetrabbani01/local-lyrics-studio, ref: less-ram-2, path: probe, token: "${{ secrets.SOURCE_TOKEN }}", persist-credentials: false }
       - uses: actions/checkout@v4
-        with: { repository: laqeetrabbani01/local-lyrics-studio, fetch-depth: 0, path: src, token: "${{ secrets.SOURCE_TOKEN }}", persist-credentials: false }
-      - run: git -C src checkout -q ${{ matrix.ref == 'less-ram-2' && 'origin/less-ram-2' || matrix.ref }} && cp probe/app/tools/start-memory.mjs src/app/tools/
+        with: { repository: laqeetrabbani01/local-lyrics-studio, fetch-depth: 0, fetch-tags: false, path: src, token: "${{ secrets.SOURCE_TOKEN }}", persist-credentials: false }
+      - run: git -C src checkout -q origin/${{ matrix.ref }} && cp probe/app/tools/start-memory.mjs src/app/tools/
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: cd src/frontend && npm ci >/dev/null 2>&1 && npm run build | tail -1
       - run: cd src/app && npm ci --force >/dev/null 2>&1 && npm install --no-save --force playwright@1.49.1 >/dev/null 2>&1 && node node_modules/electron/install.js
       - name: First start (after an update)
-        run: cd src/app && AT=5,12,20,40,75,120,180,240 REGIONS=20,240 node tools/start-memory.mjs
+        run: cd src/app && JA=1 AT=5,20,40,75,120,180 REGIONS=180 node tools/start-memory.mjs
       - name: Start again
-        run: cd src/app && AGAIN=1 GC=1 AT=5,10,20,40,75,120,180 REGIONS=20,180 node tools/start-memory.mjs
+        run: cd src/app && JA=1 AGAIN=1 AT=5,10,20,40,75,120,180 REGIONS=180 node tools/start-memory.mjs
 
-# run 1
+# run 2
