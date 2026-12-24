@@ -1,0 +1,48 @@
+# One question: how long does a build's MP3 step take on a Mac, as it is and when macOS holds it back?
+name: MP3 step speed
+on:
+  push:
+    branches: [mp3-speed]
+permissions:
+  contents: read
+jobs:
+  time:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - name: Time it
+        env:
+          GH_TOKEN: ${{ secrets.SOURCE_TOKEN }}
+        run: |
+          mkdir new && cd new
+          gh release download build-137 --repo laqeetrabbani01/local-lyrics-studio --pattern "Local-Lyrics-*-mac-arm64.zip"
+          ditto -xk Local-Lyrics-*.zip app && APP="$(ls -d "$PWD"/app/*.app)" && BIN="$APP/Contents/MacOS/Local Lyrics"
+          xattr -dr com.apple.quarantine "$APP" || true
+          sysctl -n machdep.cpu.brand_string hw.ncpu; file "$BIN"
+          export ELECTRON_RUN_AS_NODE=1
+          # 290 s of made-up sound: a chord, a beat and noise
+          cat > sound.cjs <<'J'
+          const n = 290 * 44100, d = Buffer.alloc(n * 4), h = Buffer.alloc(44);
+          for (let i = 0; i < n; i++) { const t = i / 44100, b = Math.exp(-8 * (t % 0.5)); for (const c of [0, 1])
+            d.writeInt16LE(Math.round(9000 * (Math.sin(t * 1382 * (1 + c / 500)) * 0.4 + Math.sin(t * 2073) * 0.3 + (Math.random() - 0.5) * b)), i * 4 + c * 2); }
+          h.write("RIFF", 0); h.writeUInt32LE(36 + d.length, 4); h.write("WAVEfmt ", 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(2, 22);
+          h.writeUInt32LE(44100, 24); h.writeUInt32LE(176400, 28); h.writeUInt16LE(4, 32); h.writeUInt16LE(16, 34); h.write("data", 36); h.writeUInt32LE(d.length, 40);
+          require("fs").writeFileSync("s.wav", Buffer.concat([h, d]));
+          J
+          "$BIN" sound.cjs
+          afconvert -f m4af -d aac -b 128000 s.wav s.m4a
+          cat > t.sh <<'J'
+          BIN="$1"; TO="$1/../../Resources/app.asar/server/tomp3.mjs"; TO="$(dirname "$(dirname "$1")")/Resources/app.asar/server/tomp3.mjs"; L="$2"
+          s() { perl -MTime::HiRes=time -e 'printf "%.2f", time'; }
+          say() { a=$(s); shift 0; "${@:2}" || echo failed; echo "$L | $1: $(echo "$(s) - $a" | bc) s"; }
+          say "start only" "$BIN" -e 0
+          say "start only" "$BIN" -e 0
+          say "afconvert" afconvert -f WAVE -d LEF32@44100 s.m4a "$L.wav"
+          say "mp3" "$BIN" "$TO" "$L.wav" "$L.mp3"
+          say "mp3" "$BIN" "$TO" "$L.wav" "$L.mp3"
+          say "mp3, let go by taskpolicy -B" taskpolicy -B "$BIN" "$TO" "$L.wav" "$L.mp3"
+          ls -l "$L.mp3" | awk '{print $5}'
+          J
+          bash t.sh "$BIN" normal
+          taskpolicy -b bash t.sh "$BIN" background
+          taskpolicy -c utility bash t.sh "$BIN" utility
