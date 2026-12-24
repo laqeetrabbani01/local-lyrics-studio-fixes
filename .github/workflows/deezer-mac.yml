@@ -46,7 +46,7 @@ jobs:
         run: |
           curl -fsSL -A "Mozilla/5.0" -o "$RUNNER_TEMP/deezer.dmg" "https://www.deezer.com/desktop/download/artifact-darwin-x64-8.0.10"
           echo "ce9e1196eaa30d904ae71e327a3b107a5a222cf27d3728bdd994317e89d49fdf  $RUNNER_TEMP/deezer.dmg" | shasum -a 256 -c -
-          mkdir "$RUNNER_TEMP/dmg" && yes | hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" "$RUNNER_TEMP/deezer.dmg" >/dev/null
+          mkdir "$RUNNER_TEMP/dmg" && hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" "$RUNNER_TEMP/deezer.dmg" < <(yes) >/dev/null
           ditto "$RUNNER_TEMP/dmg/Deezer.app" /Applications/Deezer.app
           hdiutil detach "$RUNNER_TEMP/dmg" >/dev/null
           codesign -dv /Applications/Deezer.app 2>&1 | grep -E "Identifier|Team"
