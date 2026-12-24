@@ -1,0 +1,68 @@
+# Local Lyrics in the real Deezer app on Windows, signed out (a pretend account answers for Deezer's servers). The code
+# comes from the private source repo with SOURCE_TOKEN, as in test.yml. Logs and pictures here are public; the code isn't.
+name: Deezer on Windows
+on:
+  push:
+    branches: [deezer-windows]
+permissions:
+  contents: read
+concurrency:
+  group: deezer-windows
+  cancel-in-progress: true
+jobs:
+  deezer:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # run 1
+      - uses: actions/checkout@v4
+        with:
+          repository: laqeetrabbani01/local-lyrics-studio
+          ref: players-core
+          token: ${{ secrets.SOURCE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tools the test uses
+        run: |
+          pip install -q mutagen pillow
+          choco install ffmpeg -y --no-progress >/dev/null
+      - name: Install the app's parts
+        working-directory: app
+        run: |
+          npm ci --force --no-audit --no-fund
+          npm install --no-save --force --no-audit --no-fund playwright@1.49.1
+      - name: Install Deezer
+        shell: pwsh
+        run: |
+          $f = "$env:RUNNER_TEMP\DeezerSetup.exe"
+          curl.exe -fsSL -o $f "https://www.deezer.com/desktop/download?platform=win32&architecture=x86"
+          "{0:N0} bytes, {1}" -f (Get-Item $f).Length, (Get-AuthenticodeSignature $f).SignerCertificate.Subject
+          $p = Start-Process $f -ArgumentList "/S" -PassThru
+          if (-not $p.WaitForExit(240000)) { "the installer is still going" }
+          Start-Sleep 5
+          Get-Process Deezer -ErrorAction SilentlyContinue | Stop-Process -Force
+          Get-ChildItem "$env:LOCALAPPDATA\Programs", "$env:ProgramFiles", "${env:ProgramFiles(x86)}" -Filter "Deezer.exe" -Recurse -Depth 3 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.FullName) $($_.VersionInfo.ProductVersion)" }
+      - name: Every feature in the real Deezer
+        working-directory: app
+        timeout-minutes: 12
+        env:
+          LLS_SHOTS: ${{ runner.temp }}/shots
+        run: |
+          mkdir -p "$LLS_SHOTS"
+          node test/deezer-real.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures
+          path: ${{ runner.temp }}/shots
+          retention-days: 3
