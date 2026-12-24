@@ -17,11 +17,11 @@ jobs:
       run:
         shell: bash
     steps:
-      # run 6 (full screen)
+      # run 7 (what heals full screen)
       - uses: actions/checkout@v4
         with:
           repository: laqeetrabbani01/local-lyrics-studio
-          ref: players-core
+          ref: deezer-try
           token: ${{ secrets.SOURCE_TOKEN }}
           persist-credentials: false
       - uses: actions/setup-node@v4
