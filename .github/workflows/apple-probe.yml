@@ -11,7 +11,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel, macos-15]
+        os: [macos-15-intel]
+        what: [timing, '']
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -21,6 +22,6 @@ jobs:
           ref: apple-music
           token: ${{ secrets.SOURCE_TOKEN }}
           persist-credentials: false
-      - run: ALL=1 bash app/test/apple/mac.sh timing
+      - run: ALL=1 bash app/test/apple/mac.sh ${{ matrix.what }}
 
-# run 13
+# run 14

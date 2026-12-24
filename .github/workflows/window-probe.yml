@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel]
+        os: [windows-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     defaults:
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: laqeetrabbani01/local-lyrics-studio
-          ref: am-window-probe
+          ref: apple-music
           token: ${{ secrets.SOURCE_TOKEN }}
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -41,5 +41,7 @@ jobs:
           ls app/web | head -3
       - run: ffmpeg -version | head -1
       - run: cd app && node test/applemusic-window.cjs
+      - if: always()
+        run: cd app && BURSTS=25 ONLY=${{ runner.os == 'Windows' && 'windows' || 'mac' }} node test/applemusic-monkey.cjs
 
-# run 8
+# run 9
