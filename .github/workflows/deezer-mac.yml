@@ -17,7 +17,7 @@ jobs:
       run:
         shell: bash
     steps:
-      # run 1 (Deezer for Mac is an Intel app, on every Mac)
+      # run 2 (cookie box, opened again after quitting)
       - uses: actions/checkout@v4
         with:
           repository: laqeetrabbani01/local-lyrics-studio
