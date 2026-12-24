@@ -9,7 +9,7 @@ permissions:
 jobs:
   run:
     runs-on: windows-2025
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,5 +19,8 @@ jobs:
           persist-credentials: false
       - run: powershell -NoProfile -ExecutionPolicy Bypass -File app/test/apple/win.ps1
         shell: cmd
+        env:
+          TIMING: "1"
+          ALL: "1"
 
-# run 13
+# run 14
