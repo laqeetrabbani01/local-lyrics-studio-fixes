@@ -17,7 +17,7 @@ jobs:
       run:
         shell: bash
     steps:
-      # run 2 (cookie box, opened again after quitting)
+      # run 3 (only what failed)
       - uses: actions/checkout@v4
         with:
           repository: laqeetrabbani01/local-lyrics-studio
@@ -55,6 +55,7 @@ jobs:
         timeout-minutes: 12
         env:
           LLS_SHOTS: ${{ runner.temp }}/shots
+          LLS_ONLY: "romaji, in time|Edit details|Deezer's keys|your music video"
         run: |
           mkdir -p "$LLS_SHOTS"
           node test/deezer-real.cjs
