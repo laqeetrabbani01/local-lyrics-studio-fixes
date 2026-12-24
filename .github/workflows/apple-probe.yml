@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel]
+        os: [macos-15, macos-26]
         what: ['', timing]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
@@ -24,4 +24,4 @@ jobs:
           persist-credentials: false
       - run: ALL=1 bash app/test/apple/mac.sh ${{ matrix.what }}
 
-# run 16
+# run 17

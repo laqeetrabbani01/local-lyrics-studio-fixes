@@ -11,8 +11,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel]
-        again: [1, 2]
+        os: [windows-latest, macos-15]
+        again: [1]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     defaults:
@@ -45,4 +45,4 @@ jobs:
       - if: matrix.again == 1
         run: cd app && BURSTS=25 ONLY=${{ runner.os == 'Windows' && 'windows' || 'mac' }} node test/applemusic-monkey.cjs
 
-# run 10
+# run 11
