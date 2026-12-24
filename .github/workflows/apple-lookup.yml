@@ -1,0 +1,25 @@
+# Player check (lookup): see app/test/apple/lookup.mjs in the private repo.
+name: Player check (lookup)
+on:
+  push:
+    branches: [apple-music]
+    paths: ['.github/workflows/apple-lookup.yml']
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: laqeetrabbani01/local-lyrics-studio
+          ref: apple-music
+          token: ${{ secrets.SOURCE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: cd app && ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm ci --force --no-audit --no-fund >/dev/null 2>&1; node test/apple/lookup.mjs
+
+# run 1
