@@ -17,7 +17,7 @@ jobs:
       run:
         shell: bash
     steps:
-      # run 2
+      # run 3
       - uses: actions/checkout@v4
         with:
           repository: laqeetrabbani01/local-lyrics-studio
@@ -47,8 +47,14 @@ jobs:
           $f = "$env:RUNNER_TEMP\DeezerSetup.exe"
           curl.exe -fsSL -o $f "https://www.deezer.com/desktop/download?platform=win32&architecture=x86"
           "{0:N0} bytes, {1}" -f (Get-Item $f).Length, (Get-AuthenticodeSignature $f).SignerCertificate.Subject
-          $p = Start-Process $f -ArgumentList "/S" -PassThru
-          if (-not $p.WaitForExit(240000)) { "the installer is still going" }
+          $exe = "$env:LOCALAPPDATA\Programs\deezer-desktop\Deezer.exe"
+          foreach ($try in 1..4) { # (once it ended after 6 seconds without installing anything)
+            $p = Start-Process $f -ArgumentList "/S" -PassThru
+            if (-not $p.WaitForExit(240000)) { "the installer is still going" }
+            foreach ($i in 1..15) { if (Test-Path $exe) { break }; Start-Sleep 2 }
+            "try ${try}: exit code $($p.ExitCode), installed: $(Test-Path $exe)"
+            if (Test-Path $exe) { break }
+          }
           Start-Sleep 5
           Get-Process Deezer -ErrorAction SilentlyContinue | Stop-Process -Force
           Get-ChildItem "$env:LOCALAPPDATA\Programs", "$env:ProgramFiles", "${env:ProgramFiles(x86)}" -Filter "Deezer.exe" -Recurse -Depth 3 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.FullName) $($_.VersionInfo.ProductVersion)" }
