@@ -68,6 +68,8 @@ jobs:
           npm install --no-save --force playwright@1.49.1
           node node_modules/electron/install.js
           npx playwright install chromium
+      - name: A Chrome that plays every kind of sound (Chromium doesn't play Apple Music's)
+        run: npx --yes @puppeteer/browsers install chrome@stable --path "$RUNNER_TEMP/chrome" | tail -1 | sed 's/^[^ ]* /LLS_CHROME=/' >> "$GITHUB_ENV"
       - name: open.spotify.com
         working-directory: app
         run: LLS_REAL=1 node test/spotify-web.test.cjs
