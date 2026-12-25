@@ -93,7 +93,7 @@ jobs:
         working-directory: app
         run: | # (all of them, also after one failed)
           bad=0
-          for t in addon-menu addon-fixes addon-drive addon-encore addon-lyricsview addon-intl addon-ui player-core; do
+          for t in addon-menu addon-fixes addon-drive addon-encore addon-lyricsview addon-intl addon-offline addon-ui player-core; do
             [ -f test/$t.test.cjs ] || continue
             node test/$t.test.cjs || { echo "::error::$t failed"; bad=1; }
           done
