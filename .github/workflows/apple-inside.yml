@@ -1,0 +1,35 @@
+# Player check (ways in): see app/test/apple in the private repo.
+name: Player check (ways in)
+on:
+  push:
+    branches: [apple-music]
+    paths: ['.github/workflows/apple-inside.yml']
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: laqeetrabbani01/local-lyrics-studio, ref: apple-music, token: '${{ secrets.SOURCE_TOKEN }}', persist-credentials: false }
+      - run: mkdir /tmp/p && cd /tmp/p && npm init -y >/dev/null && npm i playwright@1.49.1 >/dev/null 2>&1 && cp $GITHUB_WORKSPACE/app/test/apple/web.cjs . && xvfb-run -a -s "-screen 0 1400x900x24" node web.cjs
+  mac:
+    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-26] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: laqeetrabbani01/local-lyrics-studio, ref: apple-music, token: '${{ secrets.SOURCE_TOKEN }}', persist-credentials: false }
+      - run: bash app/test/apple/mac-inside.sh
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: laqeetrabbani01/local-lyrics-studio, ref: apple-music, token: '${{ secrets.SOURCE_TOKEN }}', persist-credentials: false }
+      - run: powershell -NoProfile -ExecutionPolicy Bypass -File app/test/apple/win.ps1
+        shell: cmd
+        env: { INSIDE: "1" }
+
+# run 1
