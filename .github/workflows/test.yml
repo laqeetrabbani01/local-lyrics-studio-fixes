@@ -98,6 +98,16 @@ jobs:
             node test/$t.test.cjs || { echo "::error::$t failed"; bad=1; }
           done
           exit $bad
+      - name: Other players in a real browser (their websites, Deezer's app)
+        if: (success() || failure()) && (!inputs.only || inputs.only == 'add-on' || inputs.only == 'players')
+        working-directory: app
+        run: |
+          bad=0; x=; [ "$RUNNER_OS" = Linux ] && x="xvfb-run -a"
+          for t in deezer ytm ytm-features ytm-day spotify-web; do
+            [ -f test/$t.test.cjs ] || continue
+            $x node test/$t.test.cjs || { echo "::error::$t failed"; bad=1; }
+          done
+          exit $bad
       - name: The real desktop app, driven like a person
         if: (success() || failure()) && inputs.only != 'add-on'
         working-directory: app
