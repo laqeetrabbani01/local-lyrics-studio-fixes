@@ -12,6 +12,14 @@ on:
         description: "Machines, as a JSON list"
         required: false
         default: '["windows-latest", "macos-15-intel"]'
+      site:
+        description: "One website only: spotify, deezer, apple or youtube (empty = all)"
+        required: false
+        default: ''
+      only:
+        description: "Only the steps that match this"
+        required: false
+        default: ''
 permissions:
   contents: read
 concurrency:
@@ -25,6 +33,8 @@ jobs:
         os: ${{ fromJSON(inputs.os) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 55
+    env:
+      LLS_ONLY: ${{ inputs.only }}
     defaults:
       run:
         shell: bash
@@ -71,17 +81,18 @@ jobs:
       - name: A Chrome that plays every kind of sound (Chromium doesn't play Apple Music's)
         run: npx --yes @puppeteer/browsers install chrome@stable --path "$RUNNER_TEMP/chrome" | tail -1 | sed 's/^[^ ]* /LLS_CHROME=/' >> "$GITHUB_ENV"
       - name: open.spotify.com
+        if: contains(format(',{0},', inputs.site || 'spotify,deezer,apple,youtube'), ',spotify,')
         working-directory: app
         run: LLS_REAL=1 node test/spotify-web.test.cjs
       - name: www.deezer.com
-        if: success() || failure()
+        if: (success() || failure()) && contains(format(',{0},', inputs.site || 'spotify,deezer,apple,youtube'), ',deezer,')
         working-directory: app
         run: LLS_WEB=1 node test/deezer-real.cjs
       - name: music.apple.com
-        if: success() || failure()
+        if: (success() || failure()) && contains(format(',{0},', inputs.site || 'spotify,deezer,apple,youtube'), ',apple,')
         working-directory: app
         run: node test/am-web-real.cjs
       - name: music.youtube.com
-        if: success() || failure()
+        if: (success() || failure()) && contains(format(',{0},', inputs.site || 'spotify,deezer,apple,youtube'), ',youtube,')
         working-directory: app
         run: node test/ytm-real.cjs
