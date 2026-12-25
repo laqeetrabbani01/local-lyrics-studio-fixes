@@ -1,0 +1,85 @@
+# The browser add-on on the real websites (Spotify, Deezer, Apple Music, YouTube Music), signed out, in a real Chromium on
+# Windows and Mac. Started by hand, before a release. Prints pass or fail and sizes only: these logs are public.
+name: Real websites
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch of the app's source to test"
+        required: true
+        default: main
+      os:
+        description: "Machines, as a JSON list"
+        required: false
+        default: '["windows-latest", "macos-15-intel"]'
+permissions:
+  contents: read
+concurrency:
+  group: real-sites-${{ inputs.ref }}
+  cancel-in-progress: true
+jobs:
+  sites:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.os) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 55
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: laqeetrabbani01/local-lyrics-studio
+          ref: ${{ inputs.ref }}
+          token: ${{ secrets.SOURCE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            app/package-lock.json
+            frontend/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tools the tests use (mutagen to check tags, ffmpeg for fixtures)
+        run: |
+          pip install mutagen pillow
+          if [ "$RUNNER_OS" = "Windows" ]; then choco install ffmpeg -y --no-progress >/dev/null; fi
+          # (Homebrew builds it from source on an Intel Mac: an hour)
+          if [ "$RUNNER_OS-$RUNNER_ARCH" = "macOS-X64" ]; then
+            pip install imageio-ffmpeg && mkdir -p "$RUNNER_TEMP/ff" && cp "$(python -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')" "$RUNNER_TEMP/ff/ffmpeg"
+            echo "$RUNNER_TEMP/ff" >> "$GITHUB_PATH"; export PATH="$RUNNER_TEMP/ff:$PATH"
+          elif [ "$RUNNER_OS" = "macOS" ]; then brew install ffmpeg >/dev/null; fi
+          if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get update -q && sudo apt-get install -y -q ffmpeg xvfb >/dev/null; fi
+          ffmpeg -version | head -1
+      - name: Build the window
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Install the app
+        working-directory: app
+        run: |
+          npm ci --force
+          npm install --no-save --force playwright@1.49.1
+          node node_modules/electron/install.js
+          npx playwright install chromium
+      - name: open.spotify.com
+        working-directory: app
+        run: LLS_REAL=1 node test/spotify-web.test.cjs
+      - name: www.deezer.com
+        if: success() || failure()
+        working-directory: app
+        run: LLS_WEB=1 node test/deezer-real.cjs
+      - name: music.apple.com
+        if: success() || failure()
+        working-directory: app
+        run: node test/am-web-real.cjs
+      - name: music.youtube.com
+        if: success() || failure()
+        working-directory: app
+        run: node test/ytm-real.cjs
