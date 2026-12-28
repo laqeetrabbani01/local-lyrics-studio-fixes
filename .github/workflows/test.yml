@@ -99,6 +99,7 @@ jobs:
           done
           exit $bad
       - name: Other players in a real browser (their websites, Deezer's app)
+        timeout-minutes: 25 # (once on Linux its Chrome stopped drawing, and the rest never got a turn)
         if: (success() || failure()) && (!inputs.only || inputs.only == 'add-on' || inputs.only == 'players')
         working-directory: app
         run: |
