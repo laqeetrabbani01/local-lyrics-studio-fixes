@@ -1,0 +1,116 @@
+# Looks every 3 hours whether Spotify put out a new version (Mac or Windows) and, only then, whether Local Lyrics still
+# works in it: the patches on a copy of it (scripts/watch/try.mjs), and the public version of the app installed and
+# "Turn on lyrics" pressed in the real one. RED = that Spotify needs a fix, and it stays red every 3 hours until one is
+# out. Spotify's code then waits on the private branches dump-mac / dump-win to make the fix from; "Send out a Spotify
+# fix" tests and publishes it. Replaces the private repo's daily check, which stopped running in December (billing).
+name: Watch Spotify
+on:
+  schedule:
+    - cron: "23 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Look even when nothing is new"
+        type: boolean
+        default: false
+      dump:
+        description: "Also put Spotify's code on the private dump branches when all is fine"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: spotify-watch
+  cancel-in-progress: false
+env:
+  SOURCE: laqeetrabbani01/local-lyrics-studio
+jobs:
+  new:
+    name: Anything new?
+    runs-on: ubuntu-latest
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+      go: ${{ inputs.force || inputs.dump || steps.seen.outputs.cache-hit != 'true' }}
+      build: ${{ steps.app.outputs.build }}
+      commit: ${{ steps.app.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: app
+        env:
+          GH_TOKEN: ${{ secrets.SOURCE_TOKEN }}
+        run: bash scripts/watch/public-build.sh | tee -a "$GITHUB_OUTPUT"
+      - id: key
+        run: |
+          for f in SpotifyARM64.dmg SpotifyFullSetupX64.exe; do
+            tag=$(curl -fsSIL --retry 3 "https://download.scdn.co/$f" | tr -d '\r' | grep -iE '^(etag|content-length):' | sort) || { echo "::error::Couldn't ask Spotify about $f"; exit 1; }
+            [ -n "$tag" ] || { echo "::error::Spotify's answer about $f says nothing about its version"; exit 1; }
+            echo "$f $tag" | tee -a /tmp/state
+          done
+          cat updates/app.signed.json updates/patches.signed.json updates/watch-baseline.json scripts/watch/try.mjs 2>/dev/null >> /tmp/state || true
+          echo "key=spotify-ok-$(sha256sum /tmp/state | cut -c1-24)" >> "$GITHUB_OUTPUT"
+      - id: seen
+        uses: actions/cache/restore@v4
+        with:
+          path: .seen
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+  patches:
+    name: ${{ matrix.os }} · do the lyrics still go in
+    needs: new
+    if: needs.new.outputs.go == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [mac, windows]
+    runs-on: ${{ matrix.os == 'mac' && (vars.MAC_RUNNER || 'macos-15') || 'windows-latest' }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: The public version's source
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SOURCE }}
+          ref: ${{ needs.new.outputs.commit }}
+          token: ${{ secrets.SOURCE_TOKEN }}
+          persist-credentials: false
+          path: src
+          sparse-checkout: app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: ./.github/actions/spotify
+        with:
+          os: ${{ matrix.os }}
+      - name: Do they still go in?
+        id: try
+        run: node scripts/watch/try.mjs src "$SPOTIFY_DIR"
+      - name: Spotify's code, for making the fix (private)
+        if: ${{ (failure() && steps.try.outcome == 'failure') || inputs.dump }}
+        env:
+          SOURCE_TOKEN: ${{ secrets.SOURCE_TOKEN }}
+        run: bash scripts/watch/dump.sh "$SPOTIFY_DIR"
+  installed:
+    needs: new
+    if: needs.new.outputs.go == 'true'
+    uses: ./.github/workflows/installed-spotify.yml
+    with:
+      build: ${{ needs.new.outputs.build }}
+    secrets: inherit
+  remember:
+    name: Fine, not looked at again until something changes
+    needs: [new, patches, installed]
+    runs-on: ubuntu-latest
+    steps:
+      - run: mkdir .seen && date -u > .seen/at
+      - uses: actions/cache/save@v4
+        with:
+          path: .seen
+          key: ${{ needs.new.outputs.key }}
+        continue-on-error: true

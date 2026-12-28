@@ -1,0 +1,31 @@
+# Once a day: does the public version of Local Lyrics still work on the real websites of Spotify, Deezer, Apple Music and
+# YouTube Music (signed out)? RED = one of them changed and needs a fix (which one: the red step). A website can also just
+# have been slow: run it again before believing it.
+name: Watch the music websites
+on:
+  schedule:
+    - cron: "41 4 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  SOURCE: laqeetrabbani01/local-lyrics-studio
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    outputs:
+      commit: ${{ steps.app.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: app
+        env:
+          GH_TOKEN: ${{ secrets.SOURCE_TOKEN }}
+        run: bash scripts/watch/public-build.sh | tee -a "$GITHUB_OUTPUT"
+  sites:
+    needs: app
+    uses: ./.github/workflows/real-sites.yml
+    with:
+      ref: ${{ needs.app.outputs.commit }}
+    secrets: inherit

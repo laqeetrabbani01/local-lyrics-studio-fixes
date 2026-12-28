@@ -1,0 +1,150 @@
+# A fix for a Spotify that broke the lyrics, sent to everyone without a new version of the app: tests it first, always.
+#
+#   1. test   the raised app/server/data/patches.json from the private branch `ref`, with the PUBLIC version's own
+#             patcher (or the fix's, when it says it needs a newer app), on the newest real Spotify, Mac and Windows
+#   2. send   only with send=true and only when both are green: signed, then updates/patches.signed.json. Installed apps
+#             whose Spotify is broken look there every hour or so and put the lyrics back by themselves
+#   3. check  the public version of the app, installed, gets it and turns lyrics on in the real Spotify
+#
+# send=true reaches everyone: only with Laqeet's yes. A fix that needs a newer app ("minApp") goes out after that version.
+name: Send out a Spotify fix
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Private branch or commit with the raised app/server/data/patches.json"
+        required: true
+      send:
+        description: "Send it to everyone when the tests are green (off: only test)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: send-fix
+  cancel-in-progress: false
+env:
+  SOURCE: laqeetrabbani01/local-lyrics-studio
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.app.outputs.build }}
+      fix: ${{ steps.ver.outputs.fix }}
+      patcher: ${{ steps.ver.outputs.patcher }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: app
+        env:
+          GH_TOKEN: ${{ secrets.SOURCE_TOKEN }}
+        run: bash scripts/watch/public-build.sh | tee -a "$GITHUB_OUTPUT"
+      - name: The fix
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SOURCE }}
+          ref: ${{ inputs.ref }}
+          token: ${{ secrets.SOURCE_TOKEN }}
+          persist-credentials: false
+          path: fix
+          sparse-checkout: app/server/data
+      - name: The public version
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SOURCE }}
+          ref: ${{ steps.app.outputs.commit }}
+          token: ${{ secrets.SOURCE_TOKEN }}
+          persist-credentials: false
+          path: public
+          sparse-checkout: app/server/data
+      - id: ver
+        env:
+          SEND: ${{ inputs.send }}
+          APP: ${{ steps.app.outputs.version }}
+          PUBLIC: ${{ steps.app.outputs.commit }}
+        run: |
+          echo "fix=$(git -C fix rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          node - <<'JS' >> "$GITHUB_OUTPUT"
+          const fs = require("fs"), read = (p) => JSON.parse(fs.readFileSync(p, "utf8")), P = "app/server/data/patches.json";
+          const num = (v) => String(v).split(".").reduce((n, x) => n * 1000 + (parseInt(x, 10) || 0), 0);
+          const fix = read("fix/" + P), have = Math.max(read("public/" + P).version, JSON.parse(read("updates/patches.signed.json").payload).version);
+          const newer = num(fix.minApp || "0") > num(process.env.APP);
+          console.error(`set ${fix.version} (everyone has ${have}), for app ${fix.minApp} and up (everyone has ${process.env.APP})`);
+          if (process.env.SEND === "true" && !(fix.version > have)) { console.error(`::error::Raise "version" in ${P} above ${have}: apps ignore this one`); process.exit(1); }
+          if (process.env.SEND === "true" && newer) { console.error(`::error::It needs Local Lyrics ${fix.minApp}, which isn't public yet: publish that first`); process.exit(1); }
+          console.log("patcher=" + (newer ? "" : process.env.PUBLIC));
+          JS
+  test:
+    name: ${{ matrix.os }} · test the fix
+    needs: look
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [mac, windows]
+    runs-on: ${{ matrix.os == 'mac' && (vars.MAC_RUNNER || 'macos-15') || 'windows-latest' }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SOURCE }}
+          ref: ${{ needs.look.outputs.patcher || needs.look.outputs.fix }}
+          token: ${{ secrets.SOURCE_TOKEN }}
+          persist-credentials: false
+          path: src
+          sparse-checkout: app
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SOURCE }}
+          ref: ${{ needs.look.outputs.fix }}
+          token: ${{ secrets.SOURCE_TOKEN }}
+          persist-credentials: false
+          path: fix
+          sparse-checkout: app/server/data
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: ./.github/actions/spotify
+        with:
+          os: ${{ matrix.os }}
+      - run: node scripts/watch/try.mjs src "$SPOTIFY_DIR" fix/app/server/data/patches.json
+  send:
+    needs: [look, test]
+    if: inputs.send
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SOURCE }}
+          ref: ${{ needs.look.outputs.fix }}
+          token: ${{ secrets.SOURCE_TOKEN }}
+          persist-credentials: false
+          path: src
+          sparse-checkout: app/server/data
+      - name: Sign it and put it where the apps look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNING_KEY: ${{ secrets.LLS_SIGNING_KEY }}
+        run: |
+          node scripts/watch/sign.mjs src/app/server/data/patches.json "$RUNNER_TEMP/patches.signed.json"
+          SHA=$(gh api "repos/$GITHUB_REPOSITORY/contents/updates/patches.signed.json" -q .sha)
+          V=$(node -p 'JSON.parse(require("fs").readFileSync("src/app/server/data/patches.json", "utf8")).version')
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/updates/patches.signed.json" -f message="Spotify fix, set $V" -f content="$(base64 -w0 "$RUNNER_TEMP/patches.signed.json")" -f sha="$SHA" -q .commit.sha
+          sleep 330 # (GitHub keeps the old file for up to 5 minutes)
+  check:
+    needs: [look, send]
+    uses: ./.github/workflows/installed-spotify.yml
+    with:
+      build: ${{ needs.look.outputs.build }}
+    secrets: inherit

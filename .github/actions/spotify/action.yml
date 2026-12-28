@@ -1,0 +1,25 @@
+name: The newest real Spotify
+description: Installs it from Spotify's own download. Sets SPOTIFY_DIR and SPOTIFY_VERSION.
+inputs:
+  os:
+    description: mac or windows
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        SMOKE_PHASE: spotify
+      run: |
+        out="$RUNNER_TEMP/smoke-out"; [ "$RUNNER_OS" = Windows ] && out="$(cygpath -m "$RUNNER_TEMP")/smoke-out"
+        mkdir -p "$out"; export SMOKE_OUT="$out"
+        bash scripts/installed-smoke/spotify-app.sh install
+        bash scripts/installed-smoke/spotify-app.sh quit
+        echo "SPOTIFY_VERSION=$(cat "$out/spotify-version")" >> "$GITHUB_ENV"
+        if [ "$RUNNER_OS" = Windows ]; then echo "SPOTIFY_DIR=$(cygpath -m "$APPDATA")/Spotify" >> "$GITHUB_ENV"
+        else echo "SPOTIFY_DIR=/Applications/Spotify.app" >> "$GITHUB_ENV"; fi
+    - shell: bash
+      run: |
+        # the one package the patcher needs
+        mkdir -p "$RUNNER_TEMP/dep" && cd "$RUNNER_TEMP/dep" && npm init -y >/dev/null && npm install --no-audit --no-fund fflate@0.8.3
+        cp -R node_modules "$GITHUB_WORKSPACE/src/app/node_modules"

@@ -1,7 +1,21 @@
 # The browser add-on on the real websites (Spotify, Deezer, Apple Music, YouTube Music), signed out, in a real Chromium on
-# Windows and Mac. Started by hand, before a release. Prints pass or fail and sizes only: these logs are public.
+# Windows and Mac. Started by hand, before a release, and daily by "Watch the music websites". Prints pass or fail and sizes only: these logs are public.
 name: Real websites
 on:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: true
+      os:
+        type: string
+        default: '["windows-latest"]'
+      site:
+        type: string
+        default: ''
+      only:
+        type: string
+        default: ''
   workflow_dispatch:
     inputs:
       ref:
