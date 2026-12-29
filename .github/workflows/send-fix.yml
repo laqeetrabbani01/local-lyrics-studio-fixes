@@ -6,7 +6,8 @@
 #             whose Spotify is broken look there every hour or so and put the lyrics back by themselves
 #   3. check  the public version of the app, installed, gets it and turns lyrics on in the real Spotify
 #
-# send=true reaches everyone: only with Laqeet's yes. A fix that needs a newer app ("minApp") goes out after that version.
+# send=true reaches everyone. Laqeet allowed that for tested patch fixes like these, without asking each time (2026-12-29);
+# a whole new version of the app (publish.yml) still needs a yes every time. A fix that needs a newer app ("minApp") goes out after that version.
 name: Send out a Spotify fix
 on:
   workflow_dispatch:
