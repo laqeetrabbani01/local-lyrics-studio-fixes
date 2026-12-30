@@ -34,10 +34,14 @@ on:
         description: "Pre-release tag in the private repo (e.g. build-91). Empty = newest."
         required: false
         default: ""
+      mac:
+        description: "Mac machine (Apple chip) when macos-15 has none free, e.g. macos-latest. Empty = macos-15."
+        required: false
+        default: ""
 permissions:
   contents: read
 concurrency:
-  group: installed-spotify-${{ inputs.build || 'newest' }}
+  group: installed-spotify-${{ inputs.build || 'newest' }}${{ inputs.mac }}
   cancel-in-progress: true
 env:
   SOURCE: laqeetrabbani01/local-lyrics-studio
@@ -49,7 +53,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [mac, windows]
-    runs-on: ${{ matrix.os == 'mac' && (vars.MAC_RUNNER || 'macos-15') || 'windows-latest' }}
+    runs-on: ${{ matrix.os == 'mac' && (inputs.mac || vars.MAC_RUNNER || 'macos-15') || 'windows-latest' }}
     timeout-minutes: 30
     defaults:
       run:
